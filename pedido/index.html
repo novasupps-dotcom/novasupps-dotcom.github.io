@@ -618,6 +618,18 @@
   .cta, .fgo, .pinok, .ghost, .morebtn, .duo button { min-height: 54px; border-radius: 14px; font-size: 16px; font-weight: 800; }
   .cta, .fgo, .pinok { padding: 0 24px; }
   .again { font-weight: 800; }
+  /* 2.19.5 · Stack: «Te llega hoy» y «Mejor precio» lado a lado. */
+  .stkpick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 4px 0 6px; }
+  .stkpick button { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px; border-radius: 18px; border: 1px solid var(--line2); background: var(--paper); color: var(--ink); text-align: left; font: inherit; min-height: 54px; }
+  .stkpick button[aria-pressed="true"] { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
+  .stkpick button:disabled { opacity: .55; }
+  .stkpick b { font-size: 15px; font-weight: 800; }
+  .stkpick strong { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .stkpick small { color: var(--muted); font-size: 12.5px; line-height: 1.35; }
+  .stk-none { color: var(--muted); font-size: 14px; flex-wrap: wrap; gap: 6px; }
+  .linkbtn { border: 0; background: none; padding: 0; color: var(--gold); font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; min-height: 44px; }
+  .stk-same { display: flex; align-items: center; gap: 6px; color: var(--gold); font-weight: 700; font-size: 14.5px; margin: 0 0 4px; }
+  .stk-same svg { width: 16px; height: 16px; flex: none; }
 </style>
 </head>
 <body>
@@ -1893,16 +1905,27 @@
     definicion: ["Proteínas", "Aminoácidos y recuperación", "Quemadores de grasa"]
   };
   /**
-   * 2.19.4 · Motor del stack. Cada hueco (creatina, pre-entreno, proteína…) elige con un puntaje
+   * 2.19.5 · Motor del stack. Cada hueco (creatina, pre-entreno, proteína…) elige con un puntaje
    * (menor = mejor):
    *   · costo por toma, o por 25 g de proteína en proteínas cuando la ficha trae los gramos;
    *   · sin porciones capturadas NO se castiga: toma el costo típico (mediana) de su hueco;
    *   · «para un mes»: lo que dura más de 10 semanas o menos de 3 se penaliza;
    *   · lo que no es de su objetivo se penaliza y lo más pedido gana un poco.
-   * Solo entra lo que está en mano (te llega hoy). Si un hueco no tiene nada en mano, se sugiere
-   * uno bajo pedido como opcional: no se suma al total ni a «Agregar», porque con un producto bajo
-   * pedido todo el pedido se va por paquetería.
+   * Dos stacks lado a lado: «Te llega hoy» (solo lo que está en mano) y «Mejor precio» (todo el
+   * catálogo: lo bajo pedido llega en 1 a 5 días y el pedido completo se envía por paquetería).
+   * Fuera del stack: muestras y piezas de menos de 5 tomas; en pre-entrenos, los ingredientes
+   * sueltos (beta-alanina, citrulina, glicerol, hidratación, creatina, aminoácidos); en definición,
+   * el hueco de aminoácidos solo toma BCAA o EAA.
    */
+  var SAMPLE_RE = /muestra|sample|\b1\s*(servicio|serving|stick|pack|sobre|scoop)s?\b/i;
+  var PRE_PARTIAL_RE = /beta.?alan|citrul|glycerol|glicerol|aquedus|hydration|hidrataci|\bcrea\b|crea-?\d|bcaa|amino|\bstick/i;
+  function stackEligible(p, slot, obj) {
+    var n = porcionesOf(p), name = String(p.name || "");
+    if ((n && n < 5) || SAMPLE_RE.test(name)) return false;
+    if (slot === "Pre-entrenos" && PRE_PARTIAL_RE.test(name)) return false;
+    if (slot === "Aminoácidos y recuperación" && obj === "definicion" && !/bcaa|\beaa/i.test(String(p.segment || "") + " " + name)) return false;
+    return true;
+  }
   function stackMetric(p, slot) {
     var g = protOf(p), t = perToma(p);
     if (slot === "Proteínas" && g && t) return Math.round((t * 25) / g);
@@ -1924,63 +1947,84 @@
     if (ped > 0) base *= 1 - Math.min(0.15, ped * 0.03);
     return base;
   }
-  /** Candidatos de un hueco, del mejor al peor. `inHand` = solo lo que está en mano. */
-  function stackCandidates(slot, obj, inHand) {
-    var pool = products.filter(function (p) { return tipoOf(p) === slot && maxOf(p) > 0 && (inHand ? hasStock(p) : !hasStock(p) && !onOrder(p)); });
+  /** Candidatos de un hueco, del mejor al peor. mode «hoy» = solo en mano; «todo» = también bajo pedido. */
+  function stackCandidates(slot, obj, mode) {
+    var pool = products.filter(function (p) {
+      return tipoOf(p) === slot && maxOf(p) > 0 && (hasStock(p) || (mode === "todo" && !onOrder(p))) && stackEligible(p, slot, obj);
+    });
     var typical = median(pool.map(function (p) { return stackMetric(p, slot); }));
     return pool.map(function (p) { return { p: p, score: stackScore(p, slot, obj, typical) }; }).sort(function (a, b) {
       return a.score - b.score || (Number(b.p.pedidos) || 0) - (Number(a.p.pedidos) || 0) || yourPrice(a.p) - yourPrice(b.p);
     }).map(function (x) { return x.p; });
   }
-  function stackItems() {
+  /** Un renglón por hueco; `p` nulo = no hay nada para ese hueco en este stack. */
+  function stackItems(mode) {
     var used = {};
     return STACK_SLOTS[stk.obj].map(function (slot) {
-      var c = stackCandidates(slot, stk.obj, true).filter(function (p) { return !used[p.id]; });
-      var optional = false;
-      if (!c.length) { c = stackCandidates(slot, stk.obj, false).filter(function (p) { return !used[p.id]; }); optional = true; }
-      if (!c.length) return null;
-      var p = c[(stk.swap[slot] || 0) % c.length]; used[p.id] = 1;
-      return { slot: slot, p: p, alts: c.length, optional: optional };
-    }).filter(Boolean);
+      var c = stackCandidates(slot, stk.obj, mode).filter(function (p) { return !used[p.id]; });
+      if (!c.length) return { slot: slot, p: null, alts: 0 };
+      var p = c[(stk.swap[mode + ":" + slot] || 0) % c.length]; used[p.id] = 1;
+      return { slot: slot, p: p, alts: c.length, later: !hasStock(p) };
+    });
   }
   /** Lo que cuesta al mes: precio ÷ semanas que dura × 4.35. */
   function perMonth(p) { var w = weeksOf(p, stk.dias); return w ? Math.round((yourPrice(p) / w) * 4.35) : 0; }
   var moneyMonth = function (c) { return new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", minimumFractionDigits: 0, maximumFractionDigits: 0 }).format((Number(c) || 0) / 100); };
+  function stackSummary(rows) {
+    var items = rows.filter(function (it) { return it.p; });
+    var month = items.reduce(function (s, it) { return s + perMonth(it.p); }, 0);
+    return {
+      rows: rows, items: items, month: month,
+      total: items.reduce(function (s, it) { return s + yourPrice(it.p); }, 0),
+      noData: items.filter(function (it) { return !perMonth(it.p); }).length,
+      later: items.some(function (it) { return it.later; }),
+      first: items.filter(function (it) { return weeksOf(it.p, stk.dias) > 0; }).sort(function (a, b) { return weeksOf(a.p, stk.dias) - weeksOf(b.p, stk.dias); })[0]
+    };
+  }
+  var stkShown = "hoy";
   function saveStack() { try { localStorage.setItem("nova-stack", JSON.stringify({ v: 1, obj: stk.obj, dias: stk.dias, remind: stk.remind })); } catch (e) {} }
   function openStack() { openX("stack"); renderStack(); }
   function renderStack() {
-    var all = stackItems();
-    var items = all.filter(function (it) { return !it.optional; });
-    var extras = all.filter(function (it) { return it.optional; });
-    var total = items.reduce(function (s, it) { return s + yourPrice(it.p); }, 0);
-    var monthly = items.filter(function (it) { return perMonth(it.p) > 0; });
-    var month = monthly.reduce(function (s, it) { return s + perMonth(it.p); }, 0);
-    var noData = items.filter(function (it) { return !perMonth(it.p); });
-    var first = items.filter(function (it) { return weeksOf(it.p, stk.dias) > 0; }).sort(function (a, b) { return weeksOf(a.p, stk.dias) - weeksOf(b.p, stk.dias); })[0];
+    var H = stackSummary(stackItems("hoy")), T = stackSummary(stackItems("todo"));
+    // Si lo mejor por toma ya está en mano, se muestra un solo stack.
+    var same = T.items.length === H.items.length && H.items.every(function (it, i) { return T.items[i] && T.items[i].p.id === it.p.id; });
+    var mode = same ? "hoy" : !H.items.length ? "todo" : stk.mode === "todo" ? "todo" : "hoy";
+    var S = mode === "todo" ? T : H;
+    stkShown = mode;
     var seg = function (cls, list, cur, attr) { return '<div class="' + cls + '">' + list.map(function (o) { return '<button type="button" data-x="' + attr + '" data-v="' + o[0] + '" aria-pressed="' + (String(cur) === String(o[0])) + '">' + o[1] + "</button>"; }).join("") + "</div>"; };
+    var monthText = function (X) { return X.month ? "≈ " + moneyMonth(X.month) + " al mes" + (X.noData ? " + " + plural(X.noData, "producto", "productos") + " sin dato" : "") : "Duración: falta dato"; };
+    var pick = function (m, X, title, badge, note) {
+      return '<button type="button" data-x="mode" data-v="' + m + '" aria-pressed="' + (mode === m) + '"' + (X.items.length ? "" : " disabled") + ">" + badge +
+        "<b>" + title + "</b><strong>" + (X.items.length ? money(X.total) : "—") + "</strong><small>" + (X.items.length ? esc(monthText(X)) : "Nada en mano para este objetivo") + "</small><small>" + note + "</small></button>";
+    };
     var row = function (it) {
+      if (!it.p) return '<div class="stk stk-none"><span>No tenemos ' + esc(it.slot.toLowerCase()) + " en mano.</span>" + (mode === "hoy" && !same ? ' <button type="button" class="linkbtn" data-x="mode" data-v="todo">Ver en «Mejor precio»</button>' : "") + "</div>";
       var w = weeksOf(it.p, stk.dias), pm = perMonth(it.p);
       return '<div class="stk"><button type="button" class="vph" data-act="open" data-id="' + esc(it.p.id) + '" aria-label="Ver ' + esc(it.p.name) + '" style="border:0;padding:0">' + photo(it.p) + "</button>" +
-        '<div class="vtx">' + (it.optional ? '<span class="hoy later">Bajo pedido · 1 a 5 días</span>' : '<span class="hoy">' + ICON_BOLT + (hoy() === "hoy" ? "Hoy" : "Mañana") + "</span>") + "<b>" + esc(it.p.name) + "</b><small>" +
+        '<div class="vtx">' + (it.later ? '<span class="hoy later">Bajo pedido · 1 a 5 días</span>' : '<span class="hoy">' + ICON_BOLT + (hoy() === "hoy" ? "Hoy" : "Mañana") + "</span>") + "<b>" + esc(it.p.name) + "</b><small>" +
         (it.p.uso === "entreno" ? "Días de entreno" : "1 toma diaria") + (w ? " · te dura " + weeksText(w) : " · duración: falta dato") + (pm ? " · ≈ " + moneyMonth(pm) + " al mes" : "") + "</small></div>" +
         '<div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px"><b style="font-variant-numeric:tabular-nums">' + money(yourPrice(it.p)) + "</b>" +
         (it.alts > 1 ? '<button type="button" class="swap" data-x="swap" data-v="' + esc(it.slot) + '" aria-label="Cambiar ' + esc(it.slot.toLowerCase()) + '">' + ICON_SWAP + "</button>" : "") + "</div></div>";
     };
+    var n = S.items.length;
     $("xsheetin").innerHTML = '<div class="top"><button type="button" data-x="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Catálogo</button><span class="grow"></span></div>' +
       '<div class="card"><h2 class="dsp" style="font-size:30px;margin:0 0 6px">Tu stack para un mes</h2>' +
-      '<p style="color:var(--muted);font-size:14.5px;line-height:1.5;margin:0 0 14px">Elige tu objetivo y cuántos días entrenas. Te armamos lo básico con lo que está en mano y te decimos cuánto te dura y cuánto te cuesta al mes.</p>' +
+      '<p style="color:var(--muted);font-size:14.5px;line-height:1.5;margin:0 0 14px">Elige tu objetivo y cuántos días entrenas. Te armamos lo básico y te decimos cuánto te dura y cuánto te cuesta al mes.</p>' +
       '<p class="sec" style="margin:0 0 8px">1 · Tu objetivo</p>' + seg("seg3", [["fuerza", "Fuerza"], ["masa", "Masa"], ["definicion", "Definición"]], stk.obj, "obj") +
       '<p class="sec" style="margin:14px 0 8px">2 · Días que entrenas</p>' + seg("seg4", [[3, "3"], [4, "4"], [5, "5"], [6, "6"]], stk.dias, "dias") + "</div>" +
-      '<div class="card"><p class="sec" style="margin:0 0 4px">3 · Tu stack</p>' +
-      (items.length ? items.map(row).join("") : '<p style="color:var(--muted)">Ahora no hay productos en mano para este objetivo. Escríbenos por WhatsApp y te armamos uno.</p>') + "</div>" +
-      (extras.length ? '<div class="card"><p class="sec" style="margin:0 0 4px">Opcional · bajo pedido</p>' + extras.map(row).join("") +
-        '<p class="pt" style="margin-top:8px;line-height:1.45">No lo tenemos en mano: llega en 1 a 5 días. Si lo agregas, todo tu pedido se envía por paquetería.</p>' +
-        extras.map(function (it) { return cart[it.p.id] ? '<p class="pt" style="margin-top:8px">En tu pedido: ' + esc(it.p.name) + "</p>" : '<button type="button" class="ghost" data-act="add" data-id="' + esc(it.p.id) + '">Agregar ' + esc(it.p.name.split(" ").slice(0, 3).join(" ")) + " (bajo pedido)</button>"; }).join("") + "</div>" : "") +
-      (items.length ? '<div class="card"><div class="row" style="padding-top:0"><span>Total a pagar</span><b style="font-size:22px">' + money(total) + "</b></div>" +
-        (month ? '<div class="row"><span>Te cuesta al mes</span><b>≈ ' + moneyMonth(month) + (noData.length ? " + " + plural(noData.length, "producto", "productos") + " sin dato" : "") + "</b></div>" : "") +
-        (first ? '<div class="row"><span>Lo primero que se acaba</span><b>' + esc(first.p.name.split(" ").slice(0, 3).join(" ")) + ", en " + weeksText(weeksOf(first.p, stk.dias)) + "</b></div>" : "") +
+      '<div class="card"><p class="sec" style="margin:0 0 8px">3 · Tu stack</p>' +
+      (!H.items.length && !T.items.length ? '<p style="color:var(--muted)">Ahora no tenemos productos para este objetivo. Escríbenos por WhatsApp y te armamos uno.</p>' :
+        (same ? '<p class="stk-same">' + ICON_BOLT + "Lo más conveniente ya está en mano: te llega " + hoy() + ".</p>" :
+          '<div class="stkpick" role="group" aria-label="Elige tu stack">' +
+            pick("hoy", H, "Te llega " + hoy(), '<span class="hoy">' + ICON_BOLT + (hoy() === "hoy" ? "Hoy" : "Mañana") + "</span>", "Solo lo que está en mano") +
+            pick("todo", T, "Mejor precio", '<span class="hoy later">1 a 5 días</span>', "Todo el catálogo · por paquetería") + "</div>") +
+        S.rows.map(row).join("")) + "</div>" +
+      (n ? '<div class="card"><div class="row" style="padding-top:0"><span>Total a pagar</span><b style="font-size:22px">' + money(S.total) + "</b></div>" +
+        (S.month ? '<div class="row"><span>Te cuesta al mes</span><b>' + esc(monthText(S)) + "</b></div>" : "") +
+        (S.first ? '<div class="row"><span>Lo primero que se acaba</span><b>' + esc(S.first.p.name.split(" ").slice(0, 3).join(" ")) + ", en " + weeksText(weeksOf(S.first.p, stk.dias)) + "</b></div>" : "") +
+        (S.later ? '<p class="pt" style="margin-top:8px;line-height:1.45">Lleva productos bajo pedido: llegan en 1 a 5 días hábiles y todo tu pedido se envía por paquetería.</p>' : "") +
         '<label class="remind" style="margin-top:10px"><input type="checkbox" id="stk-remind"' + (stk.remind ? " checked" : "") + '><span><b>Avísame antes de que se acabe</b><span>Al terminar tu pedido te pedimos tu correo y te escribimos 5 días antes, con tu pedido listo para repetir. Lo apagas cuando quieras.</span></span></label>' +
-        '<button type="button" class="cta full" data-x="addall" style="margin-top:12px">Agregar ' + (items.length === 1 ? "al pedido" : "los " + items.length) + (hoy() === "hoy" ? " · te llega hoy" : "") + "</button></div>" : "") +
+        '<button type="button" class="cta full" data-x="addall" style="margin-top:12px">Agregar ' + (n === 1 ? "al pedido" : "los " + n) + (S.later ? " · llega en 1 a 5 días" : hoy() === "hoy" ? " · te llega hoy" : " · te llega mañana") + "</button></div>" : "") +
       '<p class="legal">Sugerencias generales, no son consejo médico. Si tienes alguna condición de salud, consulta a tu médico.</p>';
     if ($("stk-remind")) $("stk-remind").onchange = function () { stk.remind = this.checked; saveStack(); };
   }
@@ -1992,10 +2036,11 @@
     if (x === "drop") { var i = cmp.indexOf(b.getAttribute("data-id")); if (i >= 0) cmp.splice(i, 1); renderCmpFab(); return renderCompare(); }
     if (x === "obj") { stk.obj = v; stk.swap = {}; saveStack(); return renderStack(); }
     if (x === "dias") { stk.dias = Number(v) || 4; saveStack(); return renderStack(); }
-    if (x === "swap") { stk.swap[v] = (stk.swap[v] || 0) + 1; return renderStack(); }
+    if (x === "mode") { stk.mode = v === "todo" ? "todo" : "hoy"; return renderStack(); }
+    if (x === "swap") { var k = stkShown + ":" + v; stk.swap[k] = (stk.swap[k] || 0) + 1; return renderStack(); }
     if (x === "addall") {
-      // Solo lo que está en mano (lo bajo pedido se agrega aparte, si el cliente quiere).
-      var its = stackItems().filter(function (it) { return !it.optional; }), flav = "";
+      // Lo que se ve en pantalla: «Te llega hoy» o «Mejor precio» (con lo bajo pedido, si lo trae).
+      var its = stackItems(stkShown).filter(function (it) { return it.p; }), flav = "";
       its.forEach(function (it) { if (!cart[it.p.id]) { cart[it.p.id] = 1; if (needsFlavor(it.p)) flav = it.p.id; } });
       save(); renderBar();
       back();
