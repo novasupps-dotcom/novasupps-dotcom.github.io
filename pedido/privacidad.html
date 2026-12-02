@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<meta name="theme-color" content="#F2F2F7">
+<meta name="theme-color" content="#0F0F12">
 <title>Aviso de privacidad · GGG Nova Supps</title>
 <meta name="description" content="Cómo usamos y protegemos los datos que nos das al hacer un pedido en GGG · Nova Supps.">
 <style>
@@ -27,11 +27,21 @@
   .muted { color: var(--muted); font-size: 13px; }
   .back { display: inline-block; margin-top: 6px; font-weight: 700; text-decoration: none; }
   .foot { text-align: center; color: var(--faint); font-size: 12px; margin-top: 18px; line-height: 1.4; }
+  /* 2.19.4 · Mismo estilo que la portada. */
+  @font-face { font-family: "Bricolage Grotesque"; font-style: normal; font-weight: 200 800; font-display: swap;
+    src: url("fonts/bricolage-grotesque-latin.woff2") format("woff2-variations"), url("fonts/bricolage-grotesque-latin.woff2") format("woff2"); }
+  :root { color-scheme: dark; --bg: #0F0F12; --paper: #18181C; --ink: #F3EAD7; --muted: #B5AC9C; --faint: #8F887C; --line: #2A2A30; --red: #E0262F; }
+  header img { width: auto; height: 44px; border-radius: 0; background: none; }
+  .card { border: 1px solid var(--line); border-radius: 18px; }
+  h1 { font-family: "Bricolage Grotesque", -apple-system, sans-serif; font-weight: 800; text-transform: uppercase; letter-spacing: -.01em; line-height: 1; font-size: 30px; margin-bottom: 10px; }
+  h2 { color: #F2C14E; font-weight: 800; }
+  a { color: #F2C14E; }
+  :focus-visible { outline: 2px solid #F2C14E; outline-offset: 3px; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header><img src="logo.png" alt=""><div><b>GGG · Nova Supps</b><span>Pedidos en línea</span></div></header>
+  <header><img src="../logo-oscuro.webp" alt="GGG · Nova Supps" width="107" height="44"></header>
 
   <div class="card">
     <h1>Aviso de privacidad</h1>

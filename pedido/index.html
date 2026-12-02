@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://yqosgsrqffiyrwpgqxag.supabase.co https://tiles.openfreemap.org; connect-src https://yqosgsrqffiyrwpgqxag.supabase.co https://tiles.openfreemap.org https://photon.komoot.io; worker-src blob:; child-src blob:; font-src 'self' data:; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'none'; form-action 'none'">
-<meta name="theme-color" content="#FFFFFF">
+<meta name="theme-color" content="#0F0F12">
 <title>Arma tu pedido · GGG Nova Supps</title>
 <meta name="description" content="Suplementos originales con entrega local y envíos a todo México. Arma tu pedido en línea y te lo confirmamos por WhatsApp.">
 <meta property="og:type" content="website">
@@ -494,6 +494,130 @@
   #intro .st path { fill: none; stroke: url(#gold); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
   #intro .skip { position: absolute; right: 16px; bottom: calc(20px + env(safe-area-inset-bottom)); min-height: 44px; padding: 0 18px; border: 0; border-radius: 22px; background: rgba(255, 255, 255, .14); color: #fff; font: 600 15px -apple-system, system-ui, sans-serif; cursor: pointer; }
   html.intro-on, html.intro-on body { overflow: hidden; }
+
+  /* ===================================================================================
+     2.19.4 · Mismo estilo que la portada (reels): noche, crema, rojo de marca y dorado.
+     Esta capa va al final para ganar sobre lo anterior: primero los colores (variables) y
+     luego cada pieza que tenía colores claros escritos a mano o usaba la tinta como fondo.
+     Fotos en recuadro blanco (decisión del dueño) y el mapa se queda claro.
+     =================================================================================== */
+  :root {
+    color-scheme: dark;
+    --bg: #0F0F12; --paper: #18181C; --ink: #F3EAD7; --muted: #B5AC9C; --faint: #8F887C; --line: #2A2A30; --line2: #3A3A42; --field: #24242A;
+    --red: #E0262F; --redSoft: #2A1215; --redText: #FF8A8A; --green: #5BD08F; --greenSoft: #12261B; --amber: #F2C14E; --amberSoft: #1D1A10;
+    --gold: #F2C14E; --goldDeep: #1D1A10; --goldLine: #4A3D16; --onInk: #0F0F12;
+  }
+  :focus-visible { outline-color: var(--gold); }
+  ::selection { background: #4A3D16; color: var(--ink); }
+  /* Títulos: Bricolage en mayúsculas, como la portada (los nombres de producto no). */
+  .dsp, .hero h1, .cath, .sec, .fsheet .head b, .top h2, .done h2, .msg h2, .howto h3, .terms .tt, .fsum2 b { font-family: var(--display); font-weight: 800; text-transform: uppercase; letter-spacing: -.01em; line-height: 1; }
+  .hero h1 { font-size: clamp(30px, 8.5vw, 44px); line-height: .95; margin: 6px 0 10px; }
+  .cath { font-size: 24px; margin-top: 26px; }
+  .sec { font-size: 17px; }
+  .done h2 { font-size: 34px; }
+  .msg h2 { font-size: 28px; }
+  /* Encabezado y presentación: sobre el fondo, sin caja. */
+  header { background: transparent; min-height: 64px; }
+  header img { height: 44px; }
+  header a { border: 0; border-radius: 22px; background: var(--paper); color: var(--ink); }
+  .hero { background: transparent; border: 0; }
+  @media (min-width: 792px) { .hero { border: 0; } }
+  .trust { color: var(--muted); }
+  .trust svg, .trust2 svg, .trustlist svg { stroke: var(--gold); }
+  /* Tarjetas: #18181C con borde #2A2A30, como las de la portada. */
+  .card, .p, button.more, .bene, .demo { border: 1px solid var(--line); }
+  .card { border-radius: 18px; }
+  .p { border-radius: 18px; }
+  .grid .p { border-radius: 18px; }
+  .p.sel { box-shadow: inset 0 0 0 2px var(--gold); border-color: var(--gold); }
+  .demo { background: var(--paper); }
+  .demo span { color: var(--muted); }
+  /* Fotos: recuadro blanco redondeado. */
+  .ph, .big, .vb .vph, .stk .vph, .cmp .hd .ph2 { background: #fff; }
+  /* Buscador, filtro y orden. */
+  .search { background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); }
+  .search:focus-within { box-shadow: inset 0 0 0 2px var(--gold); background: var(--paper); }
+  .search input { color: var(--ink); }
+  .search input::placeholder, .pinsearch input::placeholder, .colq input::placeholder, .field::placeholder { color: var(--faint); }
+  .fbtn { background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); }
+  .fbtn.on { background: var(--ink); }
+  .fbtn.on svg { stroke: var(--onInk); }
+  .fbtn i { background: var(--gold); color: var(--onInk); }
+  .fsum2 span { background: var(--field); }
+  .tools select { color-scheme: dark; }
+  /* Hoja «Filtrar productos». */
+  .fsheet .dim, .fsheet .dim { background: rgba(0, 0, 0, .62); }
+  .fsheet .panel { background: var(--paper); border: 1px solid var(--line); border-bottom: 0; }
+  .fsheet .handle { background: var(--line2); }
+  .reset, .xbtn { background: var(--field); }
+  .qc { background: var(--field); border-color: var(--line2); color: var(--ink); }
+  .qc.on { background: var(--ink); border-color: var(--ink); color: var(--onInk); }
+  .qc svg { stroke: var(--onInk); }
+  .acc { border-color: var(--line2); }
+  .acch, .ck { background: var(--paper); color: var(--ink); }
+  .ck.on { background: var(--field); }
+  .ck i { border-color: var(--line2); }
+  .ck.on i { background: var(--ink); border-color: var(--ink); }
+  .ck i svg { stroke: var(--onInk); }
+  /* Botón principal: rojo de marca, como «Ver lo que llega hoy». */
+  .cta, .fgo, .pinok { background: var(--red); color: #fff; font-weight: 800; border-radius: 14px; }
+  .cta.dark { background: var(--red); }
+  .cta:disabled { background: var(--field); color: var(--faint); }
+  /* Botón secundario: oscuro con borde, como «Arma tu stack» de la portada. */
+  .ghost { background: var(--paper); border: 1px solid var(--line2); border-radius: 14px; color: var(--ink); font-weight: 700; min-height: 54px; }
+  .again { background: var(--paper); box-shadow: inset 0 0 0 1px var(--line2); }
+  .ask, .pager button { border-color: var(--line2); }
+  .morebtn { border: 1px solid var(--line2); background: var(--paper); color: var(--ink); text-decoration: none; border-radius: 14px; min-height: 48px; }
+  .status.ok { color: var(--gold); }
+  .pager button:disabled { border-color: var(--line); }
+  .duo button, .stk .swap { border-color: var(--line2); color: var(--ink); }
+  /* Tarjeta de producto: «Agregar» rojo; los + / − oscuros. */
+  .add { border: 0; background: var(--red); color: #fff; font-weight: 800; }
+  .add:disabled { background: var(--field); color: var(--faint); }
+  .step button { background: var(--field); color: var(--ink); }
+  .step button.plus { background: var(--red); color: #fff; }
+  .step input { background: var(--bg); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+  .flav { color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+  .ribbon { color: var(--onInk); }
+  /* Barra de abajo y pie de la ficha. */
+  .bar { background: rgba(15, 15, 18, .92); }
+  .dfoot { background: linear-gradient(rgba(15, 15, 18, 0), var(--bg) 30%); }
+  /* Formularios: campo oscuro con borde. */
+  .field { background: var(--bg); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line2); }
+  .field:focus-visible { box-shadow: inset 0 0 0 2px var(--gold); background: var(--bg); }
+  .pay, .opts { box-shadow: inset 0 0 0 1px var(--line); }
+  .pay.on, .opt.on, .colpick, .pinbtn.set { box-shadow: inset 0 0 0 2px var(--gold); }
+  .pay input, .opt input, .accept input, .remind input { accent-color: var(--gold); }
+  .pay small.bad, .note.bad, .ferr, .pinclr { color: var(--redText); }
+  .bene-steps .dot { background: var(--field); }
+  .colq input, .pinsearch { background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); }
+  /* Mapa: se queda claro; solo el botón de ubicarme lleva su ícono oscuro. */
+  .pinlocate { color: var(--onInk); }
+  /* Esqueleto de carga. */
+  .skel { background: linear-gradient(90deg, #18181C, #202026, #18181C); background-size: 200% 100%; }
+  /* Vitrina 2.19: objetivos, interruptor «hoy», sellos, comparador y stack. */
+  .objrow button { background: var(--paper); border-color: var(--line2); color: var(--ink); }
+  .objrow button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--onInk); }
+  .hoysw, .hoybox, .remind { background: var(--goldDeep); box-shadow: inset 0 0 0 1px var(--goldLine); }
+  .hoysw b, .hoybox b, .remind b { color: var(--gold); }
+  .hoysw small, .hoybox span, .remind span span { color: var(--muted); }
+  .hoybox svg { stroke: var(--gold); }
+  .hoysw input { background: var(--line2); }
+  .hoysw input::after { background: var(--ink); }
+  .hoysw input:checked { background: var(--gold); }
+  .hoysw input:checked::after { background: var(--onInk); }
+  .hoy { background: var(--gold); color: var(--onInk) !important; text-transform: uppercase; letter-spacing: .06em; }
+  .hoy.later { background: var(--line); color: #CFC6B5 !important; letter-spacing: .02em; text-transform: none; }
+  .objtags span { color: var(--ink); background: var(--field); }
+  .stats div { background: var(--bg); box-shadow: inset 0 0 0 1px var(--line); }
+  .cmpfab { background: var(--ink); color: var(--onInk); }
+  .cmp .best { background: var(--goldDeep); color: var(--gold); }
+  .seg3 button, .seg4 button { background: var(--paper); border-color: var(--line2); color: var(--ink); }
+  .seg3 button[aria-pressed="true"], .seg4 button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--onInk); }
+  /* Botones: misma medida que los de la portada (alto 54, radio 14, letra 16 px, peso 800). */
+  .cta, .fgo, .pinok, .ghost, .morebtn, .duo button { min-height: 54px; border-radius: 14px; font-size: 16px; font-weight: 800; }
+  .cta, .fgo, .pinok { padding: 0 24px; }
+  .again { font-weight: 800; }
 </style>
 </head>
 <body>
@@ -518,7 +642,7 @@
 </script>
 <div class="wrap" id="app">
   <header>
-    <img src="logo.png" alt="GGG · Nova Supps" width="90" height="38">
+    <img src="../logo-oscuro.webp" alt="GGG · Nova Supps" width="107" height="44">
     <a id="wa" href="#" hidden aria-label="Escríbenos por WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.6A8.4 8.4 0 1 1 21 11.5z"/></svg></a>
   </header>
   <main id="main">
@@ -555,7 +679,7 @@
     var render = function () {
       if (!$("ts")) return;
       try { if (tsWidget !== null) window.turnstile.remove(tsWidget); } catch (e) {}
-      tsWidget = window.turnstile.render("#ts", { sitekey: TURNSTILE_SITE_KEY, language: "es", theme: "light" });
+      tsWidget = window.turnstile.render("#ts", { sitekey: TURNSTILE_SITE_KEY, language: "es", theme: "dark" });
     };
     if (window.turnstile) return render();
     window._tsReady = render;
@@ -1661,14 +1785,14 @@
     var rows = nu ? [["Energía", nu.kcal, " kcal"], ["Proteína", nu.proteina, " g"], ["Carbohidratos", nu.carbohidratos, " g"], ["Grasas", nu.grasas, " g"]].filter(function (r) { return r[1] != null && isFinite(Number(r[1])); }) : [];
     var et = /^https:\/\//.test(String((p && p.etiqueta) || "")) ? String(p.etiqueta) : "";
     if (!rows.length && !et) return "";
-    return '<div class="card"><h3 style="font-family:var(--display);font-size:18px;font-weight:800;margin:0 0 6px">Tabla nutrimental' + (p.toma ? ' <small style="font-family:inherit;font-weight:500;color:var(--muted);font-size:14px">por toma (' + esc(p.toma) + ")</small>" : "") + "</h3>" +
+    return '<div class="card"><h3 class="dsp" style="font-size:20px;margin:0 0 6px">Tabla nutrimental' + (p.toma ? ' <small style="font-family:inherit;font-weight:500;color:var(--muted);font-size:14px">por toma (' + esc(p.toma) + ")</small>" : "") + "</h3>" +
       (rows.length ? '<table class="nt"><tbody>' + rows.map(function (r) { return "<tr><td>" + r[0] + "</td><td>" + esc(String(Number(r[1]))) + r[2] + "</td></tr>"; }).join("") + "</tbody></table>" : "") +
       (et ? '<a href="' + esc(et) + '" target="_blank" rel="noopener" style="display:inline-block;margin-top:10px;font-weight:600;color:var(--ink)">Ver la etiqueta completa</a>' : "") + "</div>";
   }
   function goesWithHtml(p) {
     var ids = (Array.isArray(p && p.va_bien_con) ? p.va_bien_con : []).filter(function (id) { return byId[id] && id !== p.id; }).slice(0, 4);
     if (!ids.length) return "";
-    return '<div class="card"><h3 style="font-family:var(--display);font-size:18px;font-weight:800;margin:0 0 4px">Va bien con</h3>' + ids.map(function (id) {
+    return '<div class="card"><h3 class="dsp" style="font-size:20px;margin:0 0 4px">Va bien con</h3>' + ids.map(function (id) {
       var z = byId[id];
       return '<div class="vb"><button type="button" class="vph" data-act="open" data-id="' + esc(id) + '" aria-label="Ver ' + esc(z.name) + '" style="border:0;padding:0">' + photo(z) + '</button><div class="vtx"><b>' + esc(z.name) + "</b>" + money(yourPrice(z)) + (hasStock(z) ? " · te llega " + hoy() : "") + "</div>" +
         (cart[id] ? '<span class="pt">En tu pedido</span>' : '<button type="button" class="add" data-act="add" data-id="' + esc(id) + '">Agregar</button>') + "</div>";
@@ -1700,6 +1824,7 @@
   }
   // La capa que se abre al último queda encima (ficha sobre el comparador o al revés).
   function openX(name) {
+    var tEl = $("toast"); if (tEl) { clearTimeout(toastTimer); tEl.className = "toast"; }
     if (!$("xsheet").classList.contains("on")) { pushLayer(name); $("xsheet").style.zIndex = String(Math.min(38, 20 + layers.length)); }
     else layers[layers.length - 1] = name;
     $("xsheet").classList.add("on"); document.body.classList.add("lock"); $("xsheet").scrollTop = 0;
@@ -1715,7 +1840,7 @@
     var ps = cmp.map(function (id) { return byId[id]; }).filter(Boolean);
     var top = '<div class="top"><button type="button" data-x="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Catálogo</button><span class="grow"></span></div>';
     if (ps.length < 2) {
-      $("xsheetin").innerHTML = top + '<div class="card"><h2 style="font-family:var(--display);font-size:24px;font-weight:800;margin:0 0 8px">Compara por toma</h2><p style="color:var(--muted);line-height:1.5">Abre 2 o 3 productos y toca «Comparar» en cada uno. Te decimos cuál rinde más.</p></div>';
+      $("xsheetin").innerHTML = top + '<div class="card"><h2 class="dsp" style="font-size:28px;margin:0 0 8px">Compara por toma</h2><p style="color:var(--muted);line-height:1.5">Abre 2 o 3 productos y toca «Comparar» en cada uno. Te decimos cuál rinde más.</p></div>';
       return;
     }
     var allProt = ps.every(function (p) { return protOf(p) > 0; });
@@ -1748,7 +1873,7 @@
         '<button type="button" class="x" data-x="drop" data-id="' + esc(p.id) + '">Quitar</button></span>';
     }).join("") + "</div>";
     $("xsheetin").innerHTML = top +
-      '<div class="card"><h2 style="font-family:var(--display);font-size:26px;font-weight:800;line-height:1.05;margin:0 0 6px">El bote barato no siempre es la toma barata</h2>' +
+      '<div class="card"><h2 class="dsp" style="font-size:28px;margin:0 0 6px">El bote barato no siempre es la toma barata</h2>' +
       '<p style="color:var(--muted);font-size:14.5px;line-height:1.5;margin:0 0 6px">Lo que pagas por cada toma y lo que te da. Lo marcado es lo mejor de cada fila.</p>' +
       '<div class="cmp" style="--n:' + n + '">' + hd + body + acts + "</div>" +
       '<p class="pt" style="margin-top:8px">«Rinde más»: el más barato por ' + (allProt ? "25 g de proteína" : "toma") + ", aunque el bote cueste más.</p></div>" +
@@ -1762,45 +1887,92 @@
     masa: ["Proteínas", "Creatinas", "Ganadores de peso"],
     definicion: ["Proteínas", "Aminoácidos y recuperación", "Quemadores de grasa"]
   };
-  /** Candidatos de un hueco: en mano, de ese tipo; primero los del objetivo y luego el más barato por toma. */
-  function stackCandidates(slot, obj) {
-    return products.filter(function (p) { return hasStock(p) && maxOf(p) > 0 && tipoOf(p) === slot; }).sort(function (a, b) {
-      return Number(objOf(b).indexOf(obj) >= 0) - Number(objOf(a).indexOf(obj) >= 0) ||
-        Number(porcionesOf(b) > 0) - Number(porcionesOf(a) > 0) ||
-        (perToma(a) || 1e12) - (perToma(b) || 1e12) || (Number(b.pedidos) || 0) - (Number(a.pedidos) || 0);
-    });
+  /**
+   * 2.19.4 · Motor del stack. Cada hueco (creatina, pre-entreno, proteína…) elige con un puntaje
+   * (menor = mejor):
+   *   · costo por toma, o por 25 g de proteína en proteínas cuando la ficha trae los gramos;
+   *   · sin porciones capturadas NO se castiga: toma el costo típico (mediana) de su hueco;
+   *   · «para un mes»: lo que dura más de 10 semanas o menos de 3 se penaliza;
+   *   · lo que no es de su objetivo se penaliza y lo más pedido gana un poco.
+   * Solo entra lo que está en mano (te llega hoy). Si un hueco no tiene nada en mano, se sugiere
+   * uno bajo pedido como opcional: no se suma al total ni a «Agregar», porque con un producto bajo
+   * pedido todo el pedido se va por paquetería.
+   */
+  function stackMetric(p, slot) {
+    var g = protOf(p), t = perToma(p);
+    if (slot === "Proteínas" && g && t) return Math.round((t * 25) / g);
+    return t || 0;
+  }
+  function median(list) {
+    var v = list.filter(function (x) { return x > 0; }).sort(function (a, b) { return a - b; });
+    if (!v.length) return 0;
+    var m = Math.floor(v.length / 2);
+    return v.length % 2 ? v[m] : Math.round((v[m - 1] + v[m]) / 2);
+  }
+  function stackScore(p, slot, obj, typical) {
+    var base = stackMetric(p, slot) || typical || 1;
+    var w = weeksOf(p, stk.dias);
+    if (w > 10) base *= 1 + (w - 10) / 10;
+    else if (w && w < 3) base *= 1.3;
+    if (objOf(p).indexOf(obj) < 0) base *= 1.5;
+    var ped = Number(p.pedidos) || 0;
+    if (ped > 0) base *= 1 - Math.min(0.15, ped * 0.03);
+    return base;
+  }
+  /** Candidatos de un hueco, del mejor al peor. `inHand` = solo lo que está en mano. */
+  function stackCandidates(slot, obj, inHand) {
+    var pool = products.filter(function (p) { return tipoOf(p) === slot && maxOf(p) > 0 && (inHand ? hasStock(p) : !hasStock(p) && !onOrder(p)); });
+    var typical = median(pool.map(function (p) { return stackMetric(p, slot); }));
+    return pool.map(function (p) { return { p: p, score: stackScore(p, slot, obj, typical) }; }).sort(function (a, b) {
+      return a.score - b.score || (Number(b.p.pedidos) || 0) - (Number(a.p.pedidos) || 0) || yourPrice(a.p) - yourPrice(b.p);
+    }).map(function (x) { return x.p; });
   }
   function stackItems() {
     var used = {};
     return STACK_SLOTS[stk.obj].map(function (slot) {
-      var c = stackCandidates(slot, stk.obj).filter(function (p) { return !used[p.id]; });
+      var c = stackCandidates(slot, stk.obj, true).filter(function (p) { return !used[p.id]; });
+      var optional = false;
+      if (!c.length) { c = stackCandidates(slot, stk.obj, false).filter(function (p) { return !used[p.id]; }); optional = true; }
       if (!c.length) return null;
       var p = c[(stk.swap[slot] || 0) % c.length]; used[p.id] = 1;
-      return { slot: slot, p: p, alts: c.length };
+      return { slot: slot, p: p, alts: c.length, optional: optional };
     }).filter(Boolean);
   }
+  /** Lo que cuesta al mes: precio ÷ semanas que dura × 4.35. */
+  function perMonth(p) { var w = weeksOf(p, stk.dias); return w ? Math.round((yourPrice(p) / w) * 4.35) : 0; }
+  var moneyMonth = function (c) { return new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", minimumFractionDigits: 0, maximumFractionDigits: 0 }).format((Number(c) || 0) / 100); };
   function saveStack() { try { localStorage.setItem("nova-stack", JSON.stringify({ v: 1, obj: stk.obj, dias: stk.dias, remind: stk.remind })); } catch (e) {} }
   function openStack() { openX("stack"); renderStack(); }
   function renderStack() {
-    var items = stackItems();
+    var all = stackItems();
+    var items = all.filter(function (it) { return !it.optional; });
+    var extras = all.filter(function (it) { return it.optional; });
     var total = items.reduce(function (s, it) { return s + yourPrice(it.p); }, 0);
+    var monthly = items.filter(function (it) { return perMonth(it.p) > 0; });
+    var month = monthly.reduce(function (s, it) { return s + perMonth(it.p); }, 0);
+    var noData = items.filter(function (it) { return !perMonth(it.p); });
     var first = items.filter(function (it) { return weeksOf(it.p, stk.dias) > 0; }).sort(function (a, b) { return weeksOf(a.p, stk.dias) - weeksOf(b.p, stk.dias); })[0];
     var seg = function (cls, list, cur, attr) { return '<div class="' + cls + '">' + list.map(function (o) { return '<button type="button" data-x="' + attr + '" data-v="' + o[0] + '" aria-pressed="' + (String(cur) === String(o[0])) + '">' + o[1] + "</button>"; }).join("") + "</div>"; };
+    var row = function (it) {
+      var w = weeksOf(it.p, stk.dias), pm = perMonth(it.p);
+      return '<div class="stk"><button type="button" class="vph" data-act="open" data-id="' + esc(it.p.id) + '" aria-label="Ver ' + esc(it.p.name) + '" style="border:0;padding:0">' + photo(it.p) + "</button>" +
+        '<div class="vtx">' + (it.optional ? '<span class="hoy later">Bajo pedido · 1 a 5 días</span>' : '<span class="hoy">' + ICON_BOLT + (hoy() === "hoy" ? "Hoy" : "Mañana") + "</span>") + "<b>" + esc(it.p.name) + "</b><small>" +
+        (it.p.uso === "entreno" ? "Días de entreno" : "1 toma diaria") + (w ? " · te dura " + weeksText(w) : " · duración: falta dato") + (pm ? " · ≈ " + moneyMonth(pm) + " al mes" : "") + "</small></div>" +
+        '<div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px"><b style="font-variant-numeric:tabular-nums">' + money(yourPrice(it.p)) + "</b>" +
+        (it.alts > 1 ? '<button type="button" class="swap" data-x="swap" data-v="' + esc(it.slot) + '" aria-label="Cambiar ' + esc(it.slot.toLowerCase()) + '">' + ICON_SWAP + "</button>" : "") + "</div></div>";
+    };
     $("xsheetin").innerHTML = '<div class="top"><button type="button" data-x="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Catálogo</button><span class="grow"></span></div>' +
-      '<div class="card"><h2 style="font-family:var(--display);font-size:28px;font-weight:800;line-height:1.05;margin:0 0 6px">Tu stack para un mes</h2>' +
-      '<p style="color:var(--muted);font-size:14.5px;line-height:1.5;margin:0 0 14px">Elige tu objetivo y cuántos días entrenas. Te armamos lo básico con lo que está en mano y te decimos cuánto te dura.</p>' +
+      '<div class="card"><h2 class="dsp" style="font-size:30px;margin:0 0 6px">Tu stack para un mes</h2>' +
+      '<p style="color:var(--muted);font-size:14.5px;line-height:1.5;margin:0 0 14px">Elige tu objetivo y cuántos días entrenas. Te armamos lo básico con lo que está en mano y te decimos cuánto te dura y cuánto te cuesta al mes.</p>' +
       '<p class="sec" style="margin:0 0 8px">1 · Tu objetivo</p>' + seg("seg3", [["fuerza", "Fuerza"], ["masa", "Masa"], ["definicion", "Definición"]], stk.obj, "obj") +
       '<p class="sec" style="margin:14px 0 8px">2 · Días que entrenas</p>' + seg("seg4", [[3, "3"], [4, "4"], [5, "5"], [6, "6"]], stk.dias, "dias") + "</div>" +
       '<div class="card"><p class="sec" style="margin:0 0 4px">3 · Tu stack</p>' +
-      (items.length ? items.map(function (it) {
-        var w = weeksOf(it.p, stk.dias);
-        return '<div class="stk"><button type="button" class="vph" data-act="open" data-id="' + esc(it.p.id) + '" aria-label="Ver ' + esc(it.p.name) + '" style="border:0;padding:0">' + photo(it.p) + "</button>" +
-          '<div class="vtx"><span class="hoy">' + ICON_BOLT + (hoy() === "hoy" ? "Hoy" : "Mañana") + "</span><b>" + esc(it.p.name) + "</b><small>" +
-          (it.p.uso === "entreno" ? "Días de entreno" : "1 toma diaria") + (w ? " · te dura " + weeksText(w) : " · duración: falta dato") + "</small></div>" +
-          '<div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px"><b style="font-variant-numeric:tabular-nums">' + money(yourPrice(it.p)) + "</b>" +
-          (it.alts > 1 ? '<button type="button" class="swap" data-x="swap" data-v="' + esc(it.slot) + '" aria-label="Cambiar ' + esc(it.slot.toLowerCase()) + '">' + ICON_SWAP + "</button>" : "") + "</div></div>";
-      }).join("") : '<p style="color:var(--muted)">Ahora no hay productos en mano para este objetivo. Escríbenos por WhatsApp y te armamos uno.</p>') + "</div>" +
-      (items.length ? '<div class="card"><div class="row" style="padding-top:0"><span>Total</span><b style="font-size:22px">' + money(total) + "</b></div>" +
+      (items.length ? items.map(row).join("") : '<p style="color:var(--muted)">Ahora no hay productos en mano para este objetivo. Escríbenos por WhatsApp y te armamos uno.</p>') + "</div>" +
+      (extras.length ? '<div class="card"><p class="sec" style="margin:0 0 4px">Opcional · bajo pedido</p>' + extras.map(row).join("") +
+        '<p class="pt" style="margin-top:8px;line-height:1.45">No lo tenemos en mano: llega en 1 a 5 días. Si lo agregas, todo tu pedido se envía por paquetería.</p>' +
+        extras.map(function (it) { return cart[it.p.id] ? '<p class="pt" style="margin-top:8px">En tu pedido: ' + esc(it.p.name) + "</p>" : '<button type="button" class="ghost" data-act="add" data-id="' + esc(it.p.id) + '">Agregar ' + esc(it.p.name.split(" ").slice(0, 3).join(" ")) + " (bajo pedido)</button>"; }).join("") + "</div>" : "") +
+      (items.length ? '<div class="card"><div class="row" style="padding-top:0"><span>Total a pagar</span><b style="font-size:22px">' + money(total) + "</b></div>" +
+        (month ? '<div class="row"><span>Te cuesta al mes</span><b>≈ ' + moneyMonth(month) + (noData.length ? " + " + plural(noData.length, "producto", "productos") + " sin dato" : "") + "</b></div>" : "") +
         (first ? '<div class="row"><span>Lo primero que se acaba</span><b>' + esc(first.p.name.split(" ").slice(0, 3).join(" ")) + ", en " + weeksText(weeksOf(first.p, stk.dias)) + "</b></div>" : "") +
         '<label class="remind" style="margin-top:10px"><input type="checkbox" id="stk-remind"' + (stk.remind ? " checked" : "") + '><span><b>Avísame antes de que se acabe</b><span>Al terminar tu pedido te pedimos tu correo y te escribimos 5 días antes, con tu pedido listo para repetir. Lo apagas cuando quieras.</span></span></label>' +
         '<button type="button" class="cta full" data-x="addall" style="margin-top:12px">Agregar ' + (items.length === 1 ? "al pedido" : "los " + items.length) + (hoy() === "hoy" ? " · te llega hoy" : "") + "</button></div>" : "") +
@@ -1817,7 +1989,8 @@
     if (x === "dias") { stk.dias = Number(v) || 4; saveStack(); return renderStack(); }
     if (x === "swap") { stk.swap[v] = (stk.swap[v] || 0) + 1; return renderStack(); }
     if (x === "addall") {
-      var its = stackItems(), flav = "";
+      // Solo lo que está en mano (lo bajo pedido se agrega aparte, si el cliente quiere).
+      var its = stackItems().filter(function (it) { return !it.optional; }), flav = "";
       its.forEach(function (it) { if (!cart[it.p.id]) { cart[it.p.id] = 1; if (needsFlavor(it.p)) flav = it.p.id; } });
       save(); renderBar();
       back();
@@ -2073,7 +2246,7 @@
   }
   // ------------------------------------------------------------ 2.17.2 · código postal → colonias
   var cpCache = {}, cpData = null, cpAsked = "";
-  function cpHint(text, tone) { var h = $("cp-hint"); if (h) { h.textContent = text; h.style.color = tone === "bad" ? "#C4161C" : tone === "ok" ? "var(--green)" : ""; } }
+  function cpHint(text, tone) { var h = $("cp-hint"); if (h) { h.textContent = text; h.style.color = tone === "bad" ? "var(--redText)" : tone === "ok" ? "var(--green)" : ""; } }
   function setField(k, v) { contact[k] = v; var el = $("c-" + k); if (el) el.value = v; }
   var colOpen = false;
   function renderColonias() {

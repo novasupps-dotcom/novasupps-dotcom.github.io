@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; connect-src https://yqosgsrqffiyrwpgqxag.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
-<meta name="theme-color" content="#F2F2F7">
+<meta name="theme-color" content="#0F0F12">
 <title>Dejar de recibir avisos · GGG Nova Supps</title>
 <style>
   :root { --bg: #F4F3F1; --paper: #fff; --ink: #18181A; --muted: #64636A; --line: #E6E4E0; --green: #1F7A3D; }
@@ -17,15 +17,27 @@
   img { height: 40px; width: auto; display: block; margin-bottom: 18px; }
   h1 { font-size: 22px; line-height: 1.25; margin-bottom: 8px; }
   p { color: var(--muted); }
-  button { margin-top: 18px; width: 100%; min-height: 52px; border: 0; border-radius: 14px; background: var(--ink); color: #fff; font: 700 16px inherit; font-family: inherit; cursor: pointer; }
+  button { margin-top: 18px; width: 100%; min-height: 52px; border: 0; border-radius: 14px; background: var(--ink); color: #fff; font-family: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
   button:disabled { opacity: .6; }
   a { color: var(--ink); }
   .ok { color: var(--green); font-weight: 700; }
+  /* 2.19.4 · Mismo estilo que la portada. */
+  @font-face { font-family: "Bricolage Grotesque"; font-style: normal; font-weight: 200 800; font-display: swap;
+    src: url("fonts/bricolage-grotesque-latin.woff2") format("woff2-variations"), url("fonts/bricolage-grotesque-latin.woff2") format("woff2"); }
+  :root { color-scheme: dark; --bg: #0F0F12; --paper: #18181C; --ink: #F3EAD7; --muted: #B5AC9C; --line: #2A2A30; --green: #5BD08F; }
+  .card { border: 1px solid var(--line); }
+  img { height: 44px; }
+  h1 { font-family: "Bricolage Grotesque", -apple-system, sans-serif; font-weight: 800; text-transform: uppercase; letter-spacing: -.01em; line-height: 1; font-size: 30px; }
+  button { background: #E0262F; color: #fff; font-weight: 800; }
+  a { color: #F2C14E; }
+  :focus-visible { outline: 2px solid #F2C14E; outline-offset: 3px; }
+  #go { min-height: 54px; padding: 0 24px; border-radius: 14px; font-size: 16px; font-weight: 800; }
 </style>
 </head>
 <body>
-<div class="wrap"><div class="card">
-  <img src="logo.png" alt="GGG Nova Supps" width="95" height="40">
+<div class="wrap">
+  <img src="../logo-oscuro.webp" alt="GGG Nova Supps" width="107" height="44">
+  <div class="card">
   <h1 id="t">¿Dejar de recibir los avisos?</h1>
   <p id="m">Ya no te escribiremos antes de que se te acabe tu suplemento. Tus pedidos siguen igual.</p>
   <button type="button" id="go">Sí, ya no quiero estos avisos</button>
