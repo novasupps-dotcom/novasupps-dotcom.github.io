@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /pedido/?
+Disallow: /rastreo/
+Sitemap: https://novasupps-dotcom.github.io/sitemap.xml
