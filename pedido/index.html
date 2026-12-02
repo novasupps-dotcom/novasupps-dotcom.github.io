@@ -1394,6 +1394,7 @@
       } else if (act === "add" || act === "plus") setQty(id, (cart[id] || 0) + 1);
       else if (act === "minus") setQty(id, (cart[id] || 0) - 1);
       else if (act === "remove") setQty(id, 0);
+      else if (act === "fdrop") setQty(id, assigned(id));
       else if (act === "open") openDetail(id);
       else if (act === "pinopen") openPinSheet();
       else if (act === "lugarall") { lugarAll = true; renderReviewTotals(); var lo = document.querySelectorAll("#lugar-opts .opt")[4]; if (lo) { var li = lo.querySelector("input"); if (li) li.focus({ preventScroll: true }); } }
@@ -1411,6 +1412,9 @@
         if (!name) return;
         var fq = flavorQty[id] = flavorQty[id] || {};
         if (act === "fplus") {
+          // 2.19.5 · Si hay piezas sin sabor (llegaron de «Arma tu stack» o de «Repetir mi pedido»),
+          // el «+» les pone este sabor en vez de sumar otra pieza.
+          if ((cart[id] || 0) > assigned(id)) { fq[name] = (fq[name] || 0) + 1; setQty(id, cart[id]); return; }
           if ((cart[id] || 0) >= maxOf(p)) return;
           fq[name] = (fq[name] || 0) + 1;
           setQty(id, (cart[id] || 0) + 1);
@@ -1707,7 +1711,8 @@
           '<input readonly value="' + q + '" aria-label="Piezas de ' + esc(f) + '"><button class="plus" type="button" data-act="fplus" data-id="' + esc(p.id) + '" data-f="' + i + '" aria-label="Agregar ' + esc(f) + '">+</button></div></div>';
       }).join("") +
         (moreFlavors(p) ? '<div class="note warn">Puede haber más sabores: escríbelo abajo.</div>' : "") +
-        (n > assigned(p.id) ? '<div class="note warn">Elige el sabor de ' + plural(n - assigned(p.id), "pieza", "piezas") + ".</div>" : "") +
+        (n > assigned(p.id) ? '<div class="note warn">Elige el sabor de ' + plural(n - assigned(p.id), "pieza", "piezas") + " con el «+» de arriba.</div>" +
+          '<button type="button" class="ghost" data-act="fdrop" data-id="' + esc(p.id) + '">' + (assigned(p.id) ? "Quitar " + plural(n - assigned(p.id), "pieza", "piezas") + " sin sabor" : "Quitar del pedido") + "</button>" : "") +
         '<label for="fnote">Comentario (opcional)</label><input class="field" id="fnote" data-act="flavor" data-id="' + esc(p.id) + '" maxlength="120" value="' + esc(flavors[p.id] || "") + '" placeholder="Ej. para entregar juntas">' +
         "</div>";
     } else {
