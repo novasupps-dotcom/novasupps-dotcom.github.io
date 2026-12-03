@@ -2044,12 +2044,19 @@
     cla: ["Onakpoya 2012, CLA", "https://pubmed.ncbi.nlm.nih.gov/21990002/"]
   };
   function cafOf(p) { var v = p ? p.cafeina_mg : null; return v == null || v === "" || !isFinite(Number(v)) ? null : Number(v); }
+  /** 2.19.8 · Recomposición, definición y pérdida de peso cuidan las calorías: ahí la proteína se ordena primero por kcal por 25 g de proteína. */
+  var STACK_DEFICIT = { recomp: 1, definicion: 1, perdida: 1 };
+  function stkDeficit(obj) { return !!STACK_DEFICIT[obj || stk.obj]; }
+  /** Kcal por 25 g de proteína, redondeadas a 10 como las etiquetas (si no, 98 y 100 no empatarían). 0 = sin dato. */
+  function kcal25(p) { var k = kcalOf(p), g = protOf(p); return k && g ? Math.round((k * 25) / g / 10) * 10 : 0; }
   /** Por qué va este producto en este objetivo: [texto, fuentes]. */
   function stackWhy(p, slot, obj) {
     if (slot === "Proteínas") {
-      if (obj === "definicion") return ["Comiendo menos, la ISSN indica que puede hacer falta de 2.3 a 3.1 g de proteína por kg de peso al día para conservar músculo si ya entrenas.", ["issnProt"]];
-      if (obj === "perdida") return ["Comer de 1.2 a 1.6 g de proteína por kg al día (25 a 30 g por comida) ayuda con el apetito y el peso, y a conservar músculo al comer menos.", ["leidy"]];
-      return ["Con pesas, la proteína extra suma músculo y fuerza; arriba de 1.6 g por kg de peso al día ya no suma más.", ["morton"]];
+      var kc = !stkDeficit(obj) ? "" : " Como cuidas tus calorías, primero va la que menos calorías trae por cada 25 g de proteína" +
+        (kcal25(p) ? ": esta trae unas " + kcal25(p) + " kcal." : "; de esta aún no tenemos las calorías confirmadas.");
+      if (obj === "definicion") return ["Comiendo menos, la ISSN indica que puede hacer falta de 2.3 a 3.1 g de proteína por kg de peso al día para conservar músculo si ya entrenas." + kc, ["issnProt"]];
+      if (obj === "perdida") return ["Comer de 1.2 a 1.6 g de proteína por kg al día (25 a 30 g por comida) ayuda con el apetito y el peso, y a conservar músculo al comer menos." + kc, ["leidy"]];
+      return ["Con pesas, la proteína extra suma músculo y fuerza; arriba de 1.6 g por kg de peso al día ya no suma más." + kc, ["morton"]];
     }
     if (slot === "Ganadores de peso") return ["Si te cuesta comer, un licuado con calorías, carbohidratos y proteína te ayuda a llegar a lo que necesitas para subir. Primero la comida; esto la completa.", ["aisMix"]];
     if (slot === "Creatinas") return ["El suplemento con más evidencia para ganar fuerza y masa magra entrenando: 3 a 5 g al día." + (obj === "definicion" || obj === "recomp" ? " Puede subir hasta 1 a 2 kg de agua en la báscula; no es grasa." : ""), obj === "definicion" || obj === "recomp" ? ["issnCrea", "aisCrea"] : ["issnCrea"]];
@@ -2078,10 +2085,13 @@
     if (slot === "Quemadores de grasa") return BURN_OK_RE.test(name) && !BURN_NO_RE.test(name);
     return true;
   }
-  /** 0 = tiene precio por toma y el dato de su tipo; 1 = solo precio por toma; 2 = sin porciones. */
+  /**
+   * 0 = tiene precio por toma y el dato de su tipo; 1 = solo precio por toma; 2 = sin porciones.
+   * 2.19.8 · En déficit, la proteína sin calorías confirmadas va después de las que sí las tienen (0.5).
+   */
   function stackDato(p, slot) {
     if (!perToma(p)) return 2;
-    if (slot === "Proteínas") return protOf(p) ? 0 : 1;
+    if (slot === "Proteínas") return !protOf(p) ? 1 : stkDeficit() && !kcalOf(p) ? 0.5 : 0;
     if (slot === "Ganadores de peso") return kcalOf(p) ? 0 : 1;
     if (slot === "Creatinas") return creaOf(p) ? 0 : 1;
     if (slot === "Quemadores de grasa") return Number(p.tomas_dia) > 0 ? 0 : 1;
@@ -2105,7 +2115,11 @@
   /** Lo que se compara, en palabras, para el renglón del stack. */
   function stackMetricText(p, slot) {
     var t = perToma(p); if (!t) return "";
-    if (slot === "Proteínas" && protOf(p)) return money(Math.round((t * 25) / protOf(p))) + " por 25 g de proteína";
+    if (slot === "Proteínas" && protOf(p)) {
+      var c25 = money(Math.round((t * 25) / protOf(p)));
+      if (!stkDeficit()) return c25 + " por 25 g de proteína";
+      return kcal25(p) ? kcal25(p) + " kcal y " + c25 + " por 25 g de proteína" : c25 + " por 25 g de proteína · sin dato de calorías";
+    }
     if (slot === "Ganadores de peso") return money(t) + " por licuado" + (kcalOf(p) ? " · " + money(Math.round((t * 1000) / kcalOf(p))) + " por 1,000 kcal" : "") + (protOf(p) ? " · " + protOf(p) + " g de proteína" : "");
     if (slot === "Creatinas" && creaOf(p)) return money(Math.round((t * 5) / creaOf(p))) + " por 5 g de creatina";
     if (slot === "Quemadores de grasa" && Number(p.tomas_dia) > 0) return money(Math.round(t * tomasDia(p))) + " al día";
@@ -2136,8 +2150,11 @@
       return tipoOf(p) === slot && maxOf(p) > 0 && (hasStock(p) || (mode === "todo" && !onOrder(p))) && stackEligible(p, slot);
     });
     var typical = median(pool.map(function (p) { return stackMetric(p, slot); }));
-    return pool.map(function (p) { return { p: p, dato: stackDato(p, slot), score: stackScore(p, slot, typical) }; }).sort(function (a, b) {
-      return a.dato - b.dato || a.score - b.score || yourPrice(a.p) - yourPrice(b.p) || String(a.p.id).localeCompare(String(b.p.id));
+    // 2.19.8 · En déficit: primero la proteína con menos kcal por 25 g de proteína; si empatan, la más barata por 25 g
+    // de proteína (el número que ve el cliente), y luego lo de siempre.
+    var byKcal = slot === "Proteínas" && stkDeficit();
+    return pool.map(function (p) { return { p: p, dato: stackDato(p, slot), k: byKcal ? kcal25(p) : 0, m: byKcal ? stackMetric(p, slot) : 0, score: stackScore(p, slot, typical) }; }).sort(function (a, b) {
+      return a.dato - b.dato || a.k - b.k || a.m - b.m || a.score - b.score || yourPrice(a.p) - yourPrice(b.p) || String(a.p.id).localeCompare(String(b.p.id));
     }).map(function (x) { return x.p; });
   }
   /** Los huecos del objetivo por escalón; en ganancia muscular el ganador reemplaza a la proteína si le cuesta comer. */
@@ -2268,7 +2285,8 @@
     var name = SLOT_PICK[slot] || slot, cur = it.on ? it.p.id : "";
     $("spick").innerHTML = '<div class="dim" data-sp="close"></div><div class="panel" role="dialog" aria-modal="true" aria-labelledby="sp-t"><div class="handle"></div>' +
       '<div class="head"><b id="sp-t">Elige tu ' + esc(name) + '</b><button class="xbtn" type="button" data-sp="close" aria-label="Cerrar">' + ICON_X + "</button></div>" +
-      '<p class="sp-sub">' + plural(it.list.length, "opción", "opciones") + (lm === "todo" ? " en todo el catálogo" : " en mano") + ". Primero lo que más rinde (" + esc(SLOT_ORDER[slot] || "costo por toma") + ").</p>" +
+      '<p class="sp-sub">' + plural(it.list.length, "opción", "opciones") + (lm === "todo" ? " en todo el catálogo" : " en mano") + ". " +
+        (slot === "Proteínas" && stkDeficit() ? "Primero la que menos calorías trae por 25 g de proteína; si empatan, la más barata." : "Primero lo que más rinde (" + esc(SLOT_ORDER[slot] || "costo por toma") + ").") + "</p>" +
       '<div class="fbody">' + it.list.map(function (p) {
         var on = p.id === cur, w = weeksOf(p, stk.dias), met = stackMetricText(p, slot);
         return '<button type="button" class="sp-opt' + (on ? " on" : "") + '" data-sp="pick" data-id="' + esc(p.id) + '" aria-pressed="' + on + '">' +
