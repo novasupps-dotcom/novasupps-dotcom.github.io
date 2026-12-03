@@ -448,10 +448,6 @@
   .cmp .hd b { font-size: 12.5px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .cmp .win { font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; padding: 3px 8px; border-radius: 999px; background: #F2C14E; color: #2A1E00; }
   .cmp .x { border: 0; background: none; color: var(--muted); font-size: 12.5px; text-decoration: underline; min-height: 32px; }
-  .seg3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-  .seg4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-  .seg3 button, .seg4 button { min-height: 52px; border-radius: 14px; border: 1px solid var(--line); background: var(--paper); font-weight: 700; font-size: 15px; }
-  .seg3 button[aria-pressed="true"], .seg4 button[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
   .stk { display: flex; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
   .stk:last-child { border-bottom: 0; }
   .stk .vph { position: relative; width: 60px; height: 60px; flex: none; border-radius: 12px; background: var(--bg); overflow: hidden; display: grid; place-items: center; }
@@ -461,8 +457,6 @@
   .stk .vtx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
   .stk .vtx b { font-size: 15px; line-height: 1.3; }
   .stk .vtx small { color: var(--muted); font-size: 13px; }
-  .stk .swap { width: 44px; height: 44px; border-radius: 22px; border: 1px solid var(--line); background: var(--paper); display: grid; place-items: center; flex: none; }
-  .stk .swap svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
   .remind { display: flex; gap: 12px; align-items: flex-start; padding: 14px; border-radius: 14px; background: #FFF6DA; box-shadow: inset 0 0 0 1px #F1DC9A; cursor: pointer; }
   .remind input { width: 22px; height: 22px; margin: 1px 0 0; flex: none; accent-color: #1C1C1E; }
   .remind b { display: block; color: #5C4200; font-size: 15px; }
@@ -573,7 +567,7 @@
   .morebtn { border: 1px solid var(--line2); background: var(--paper); color: var(--ink); text-decoration: none; border-radius: 14px; min-height: 48px; }
   .status.ok { color: var(--gold); }
   .pager button:disabled { border-color: var(--line); }
-  .duo button, .stk .swap { border-color: var(--line2); color: var(--ink); }
+  .duo button { border-color: var(--line2); color: var(--ink); }
   /* Tarjeta de producto: «Agregar» rojo; los + / − oscuros. */
   .add { border: 0; background: var(--red); color: #fff; font-weight: 800; }
   .add:disabled { background: var(--field); color: var(--faint); }
@@ -615,8 +609,6 @@
   .stats div { background: var(--bg); box-shadow: inset 0 0 0 1px var(--line); }
   .cmpfab { background: var(--ink); color: var(--onInk); }
   .cmp .best { background: var(--goldDeep); color: var(--gold); }
-  .seg3 button, .seg4 button { background: var(--paper); border-color: var(--line2); color: var(--ink); }
-  .seg3 button[aria-pressed="true"], .seg4 button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--onInk); }
   /* Botones: misma medida que los de la portada (alto 54, radio 14, letra 16 px, peso 800). */
   .cta, .fgo, .pinok, .ghost, .morebtn, .duo button { min-height: 54px; border-radius: 14px; font-size: 16px; font-weight: 800; }
   .cta, .fgo, .pinok { padding: 0 24px; }
@@ -634,21 +626,45 @@
   .stk-same { display: flex; align-items: center; gap: 6px; color: var(--gold); font-weight: 700; font-size: 14.5px; margin: 0 0 4px; }
   .stk-same svg { width: 16px; height: 16px; flex: none; }
   .stk .stk-met { color: var(--gold); font-weight: 700; }
-  /* 2.19.7 · Stack por escalones: 5 objetivos, ganador o proteína, hasta qué escalón y por qué va cada uno. */
+  /* 2.19.7 · Stack por escalones: 5 objetivos y ganador o proteína.
+     2.19.8 · Compacto: «Cambiar» con lista, «¿Por qué?» plegable y «+ Agregar» para lo que se suma. */
   .segobj, .seg2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .segobj button:last-child:nth-child(odd) { grid-column: span 2; }
-  .segobj button, .seg2 button { min-height: 52px; padding: 0 10px; border-radius: 14px; border: 1px solid var(--line2); background: var(--paper); color: var(--ink); font-weight: 700; font-size: 15px; }
+  .segobj button, .seg2 button { min-height: 48px; padding: 0 10px; border-radius: 14px; border: 1px solid var(--line2); background: var(--paper); color: var(--ink); font-weight: 700; font-size: 15px; }
   .segobj button[aria-pressed="true"], .seg2 button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--onInk); }
   .stk-def { color: var(--muted); font-size: 13.5px; line-height: 1.45; margin: 8px 2px 0; }
-  .stk-lvls { list-style: none; margin: 10px 2px 0; padding: 0; display: grid; gap: 6px; }
-  .stk-lvls li { color: var(--muted); font-size: 13.5px; line-height: 1.4; }
-  .stk-lvls b { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 10px; background: var(--field); color: var(--ink); font-size: 12px; margin-right: 6px; }
-  .stk-esc { font-family: var(--display); font-weight: 800; text-transform: uppercase; font-size: 14px; letter-spacing: .02em; line-height: 1.2; color: var(--gold); margin: 18px 0 2px; }
+  .stk-esc { font-family: var(--display); font-weight: 800; text-transform: uppercase; font-size: 14px; letter-spacing: .02em; line-height: 1.2; color: var(--gold); margin: 16px 0 0; }
   .stk-esc.e3 { color: var(--muted); }
-  .stk-note { color: var(--muted); font-size: 12.5px; line-height: 1.45; margin: 2px 0 4px; }
+  .stk-note { color: var(--muted); font-size: 12.5px; line-height: 1.45; margin: 4px 0 0; }
+  .stk { align-items: flex-start; }
   .stk .stk-slot { text-transform: uppercase; letter-spacing: .06em; font-size: 11px; font-weight: 800; color: var(--faint); }
-  .stk .stk-why { color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+  .stk-side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex: none; }
+  .stk-side b { font-variant-numeric: tabular-nums; }
+  .stk-chg { min-height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid var(--line2); background: var(--paper); color: var(--ink); font-size: 13.5px; font-weight: 700; }
+  .stk-why summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; min-height: 32px; color: var(--ink); font-size: 13px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+  .stk-why summary::-webkit-details-marker { display: none; }
+  .stk-why p { color: var(--muted); font-size: 12.5px; line-height: 1.45; margin: 2px 0 0; }
   .stk-why a, .stk-note a { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
+  .stk-add { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .stk-add:last-child { border-bottom: 0; }
+  .stk-add > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .stk-add b { font-size: 15px; }
+  .stk-add small { color: var(--muted); font-size: 12.5px; line-height: 1.4; }
+  .stk-add button { flex: none; min-height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid var(--gold); background: var(--goldDeep); color: var(--gold); font-size: 14px; font-weight: 800; }
+  .stk-dias { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--muted); font-size: 14px; margin: 0 0 10px; }
+  .stk-dias select { min-height: 36px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line2); background: var(--paper); color: var(--ink); font: inherit; font-weight: 700; }
+  /* Hoja «Elige tu …». */
+  #spick .sp-sub { color: var(--muted); font-size: 13px; line-height: 1.4; margin: -6px 0 10px; }
+  .sp-opt { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px; margin: 0 0 8px; border-radius: 14px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); text-align: left; font: inherit; }
+  .sp-opt.on { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
+  .sp-opt .vph { position: relative; width: 48px; height: 48px; flex: none; border-radius: 10px; background: #fff; overflow: hidden; display: grid; place-items: center; }
+  .sp-opt .vph img { position: absolute; inset: 3px; width: calc(100% - 6px); height: calc(100% - 6px); object-fit: contain; }
+  .sp-opt .vph svg { width: 100%; height: 100%; }
+  .sp-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .sp-tx b { font-size: 14.5px; line-height: 1.3; }
+  .sp-tx small { color: var(--muted); font-size: 12.5px; line-height: 1.35; }
+  .sp-pr { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; font-variant-numeric: tabular-nums; }
+  .sp-pr svg { width: 18px; height: 18px; fill: none; stroke: var(--gold); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
   /* 2.19.7 · Modo claro de 7:00 a 18:59 (tema.js pone html[data-theme] con la hora del teléfono).
      Mismos botones, bordes y letras: solo cambian los colores. El mapa y la intro de la marca no cambian. */
   .logo-l { display: none; }
@@ -708,6 +724,7 @@
 <button class="cmpfab" id="cmpfab" type="button"></button>
 <div class="fsheet" id="fsheet"></div>
 <div class="fsheet" id="confirm" style="z-index:40"></div>
+<div class="fsheet" id="spick" style="z-index:39"></div>
 <div class="toast" id="toast" role="status" aria-live="assertive"></div>
 <script>
 (function () {
@@ -762,13 +779,19 @@
   // 2.15.3 · Filtro igual al de Vender: rápidos (existencia, precio), tipo de suplemento, marca y precio.
   var fl = { tipos: [], marcas: [], precios: [], avail: false, sort: "", obj: "" }, acc = { tipo: true, marca: false, precio: false };
   // 2.19.0 · Comparador (hasta 3) y «Arma tu stack».
-  var cmp = [], stk = { obj: "masa", dias: 4, swap: {}, remind: true, gainer: false, lvl: 2 };
+  // 2.19.8 · inc: qué lugares lleva (la base sí; pre-entreno y opcional solo si el cliente los agrega);
+  // pick: qué producto eligió en cada lugar con «Cambiar» («hoy:Creatinas» → id).
+  var cmp = [], stk = { obj: "masa", dias: 4, remind: true, gainer: false, inc: {}, pick: {} };
   try {
     var savedStk = JSON.parse(localStorage.getItem("nova-stack") || "null");
-    if (savedStk && (savedStk.v === 1 || savedStk.v === 2)) {
+    if (savedStk && [1, 2, 3].indexOf(savedStk.v) >= 0) {
       if (["masa", "fuerza", "recomp", "definicion", "perdida"].indexOf(savedStk.obj) >= 0) stk.obj = savedStk.obj;
-      stk.dias = Number(savedStk.dias) || 4; stk.remind = savedStk.remind !== false;
-      if (savedStk.v === 2) { stk.gainer = savedStk.gainer === true; stk.lvl = [1, 2, 3].indexOf(Number(savedStk.lvl)) >= 0 ? Number(savedStk.lvl) : 2; }
+      stk.dias = [3, 4, 5, 6].indexOf(Number(savedStk.dias)) >= 0 ? Number(savedStk.dias) : 4; stk.remind = savedStk.remind !== false;
+      if (savedStk.v >= 2) stk.gainer = savedStk.gainer === true;
+      if (savedStk.v === 3) {
+        Object.keys(savedStk.inc || {}).forEach(function (k) { if (k.length < 40 && typeof savedStk.inc[k] === "boolean") stk.inc[k] = savedStk.inc[k]; });
+        Object.keys(savedStk.pick || {}).forEach(function (k) { var v = savedStk.pick[k]; if (/^(hoy|todo):/.test(k) && k.length < 40 && typeof v === "string" && v.length < 200) stk.pick[k] = v; });
+      }
     }
   } catch (e) {}
   var PRICES = [["p1", "Hasta $500", 0, 50000], ["p2", "$500 – $900", 50000, 90000], ["p3", "Más de $900", 90000, Infinity]];
@@ -790,7 +813,6 @@
   var ICON_LAYERS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg>';
   var ICON_COMPARE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v18M16 3v18M3 8h5M16 16h5"/></svg>';
   var ICON_CLOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
-  var ICON_SWAP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3l4 4-4 4"/><path d="M3 7h18M7 21l-4-4 4-4"/><path d="M21 17H3"/></svg>';
   var ICON_ZOOM = '<svg viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>';
 
   // ------------------------------------------------------------ memoria de la pestaña
@@ -1635,6 +1657,7 @@
       $("confirm").classList.remove("on"); $("confirm").innerHTML = "";
       if (window._shipConfirmed) send();
     } else if (name === "filter") closeFilter();
+    else if (name === "spick") closePick();
     else if (name === "pin") closePinSheet();
     else if (name === "detail") closeDetail();
     else if (name === "compare" || name === "stack") closeX();
@@ -1707,6 +1730,7 @@
   swipeToClose($("sheet"), "x", function () { return $("detail").classList.contains("on") || $("confirm").classList.contains("on") ? null : $("sheet"); });
   swipeToClose($("fsheet"), "y", function () { return document.querySelector("#fsheet .panel"); });
   swipeToClose($("confirm"), "y", function () { return document.querySelector("#confirm .panel"); });
+  swipeToClose($("spick"), "y", function () { return document.querySelector("#spick .panel"); });
 
   // 2.18.13 · Enlace a WhatsApp con mensaje (vacío si la tienda no tiene número).
   function waLink(text) {
@@ -1795,7 +1819,10 @@
       // 2.19.7 · Desde un ganador: ganancia muscular con ganador; si no, el objetivo del producto.
       if (tipoOf(p) === "Ganadores de peso") { stk.obj = "masa"; stk.gainer = true; }
       else { var o = objOf(p).filter(function (z) { return STACK_OBJ.indexOf(z) >= 0; })[0]; if (o) stk.obj = o; }
-      stk.swap = {}; openStack();
+      // 2.19.8 · Y el stack lleva este producto en su lugar (si entra en el plan de ese objetivo).
+      var slot = tipoOf(p);
+      if (stackPlan().some(function (x) { return x.indexOf(slot) >= 0; }) && stackEligible(p, slot)) { stackChoose(slot, p); saveStack(); }
+      openStack();
     };
     $("dok").onclick = function () {
       if (!cart[p.id] && list.length > 1) { toast("Elige el sabor que quieres", "flavor"); pulseFlavors(); return; }
@@ -1980,7 +2007,9 @@
    *   Escalón 3 · opcional, evidencia limitada: BCAA/EAA (ganancia muscular y fuerza) o quemador
    *     sin estimulantes, L-carnitina o CLA (recomposición, definición y pérdida de peso), para no
    *     sumar cafeína al pre-entreno.
-   * El cliente elige hasta qué escalón lleva; el total y «Agregar» solo cuentan esos.
+   * 2.19.8 · Compacto: la base sale armada; el pre-entreno y el opcional se suman con «+ Agregar».
+   * «Cambiar» abre la lista de su tipo (primero lo que más rinde) y deja quitarlo. La razón y la
+   * fuente se abren con «¿Por qué?». El total y «Agregar» solo cuentan lo que el cliente lleva.
    */
   var STACK_OBJ = ["masa", "fuerza", "recomp", "definicion", "perdida"];
   var STACK_OBJ_TXT = {
@@ -1997,7 +2026,6 @@
     definicion: [["Proteínas", "Creatinas"], ["Pre-entrenos"], ["Quemadores de grasa"]],
     perdida: [["Proteínas"], ["Pre-entrenos"], ["Quemadores de grasa"]]
   };
-  var ESC_TXT = ["", "Escalón 1 · La base", "Escalón 2 · Para entrenar con más energía", "Escalón 3 · Opcional · evidencia limitada"];
   var SLOT_SHORT = { "Proteínas": "proteína", "Ganadores de peso": "ganador", "Creatinas": "creatina", "Pre-entrenos": "pre-entreno con cafeína", "Aminoácidos y recuperación": "BCAA o EAA", "Quemadores de grasa": "L-carnitina o CLA" };
   var SLOT_NONE = { "Proteínas": "proteína", "Ganadores de peso": "ganadores", "Creatinas": "creatina", "Pre-entrenos": "pre-entrenos con la cafeína confirmada", "Aminoácidos y recuperación": "BCAA ni EAA", "Quemadores de grasa": "L-carnitina ni CLA" };
   /** Fuentes (estudios y guías) de cada recomendación. */
@@ -2025,7 +2053,7 @@
     }
     if (slot === "Ganadores de peso") return ["Si te cuesta comer, un licuado con calorías, carbohidratos y proteína te ayuda a llegar a lo que necesitas para subir. Primero la comida; esto la completa.", ["aisMix"]];
     if (slot === "Creatinas") return ["El suplemento con más evidencia para ganar fuerza y masa magra entrenando: 3 a 5 g al día." + (obj === "definicion" || obj === "recomp" ? " Puede subir hasta 1 a 2 kg de agua en la báscula; no es grasa." : ""), obj === "definicion" || obj === "recomp" ? ["issnCrea", "aisCrea"] : ["issnCrea"]];
-    if (slot === "Pre-entrenos") return ["Su base es la cafeína: de 3 a 6 mg por kg de peso mejora el rendimiento. Este trae " + Math.round(cafOf(p) || 0) + " mg por toma; no pases de 400 mg al día sumando café y bebidas.", ["issnCaf", "fda"]];
+    if (slot === "Pre-entrenos") return ["Su base es la cafeína: de 3 a 6 mg por kg de peso mejora el rendimiento. Este trae " + Math.round(cafOf(p) || 0) + " mg por toma (confirmada en su etiqueta o por la marca); no pases de 400 mg al día sumando café y bebidas. Si eres sensible a la cafeína, estás embarazada o tienes alguna condición de salud, consulta a tu médico antes.", ["issnCaf", "fda"]];
     if (slot === "Aminoácidos y recuperación") return ["Evidencia limitada: solos no se ha demostrado que construyan músculo; la proteína completa sí.", ["wolfe", "aisC"]];
     if (slot === "Quemadores de grasa") {
       var n = String(p.name || ""), carn = /carnitin|carnigen/i.test(n), cla = /\bcla\b/i.test(n);
@@ -2118,119 +2146,169 @@
       return slots.map(function (s) { return s === "Proteínas" && stk.obj === "masa" && stk.gainer ? "Ganadores de peso" : s; });
     });
   }
-  /** Un renglón por hueco de todos los escalones; `p` nulo = no hay nada para ese hueco en este stack. */
+  /** ¿Lo lleva? La base (escalón 1) sí, salvo que la quite; el pre-entreno y el opcional, solo si los agrega. */
+  function slotOn(slot, e) { return stk.inc[slot] != null ? !!stk.inc[slot] : e === 1; }
+  /** Un renglón por lugar de todos los escalones; `p` nulo = no hay nada para ese lugar en este stack. */
   function stackItems(mode) {
-    var used = {}, out = [];
+    var out = [];
     stackPlan().forEach(function (slots, i) {
       slots.forEach(function (slot) {
-        var c = stackCandidates(slot, mode).filter(function (p) { return !used[p.id]; });
-        if (!c.length) return out.push({ esc: i + 1, slot: slot, p: null, alts: 0 });
-        var p = c[(stk.swap[mode + ":" + slot] || 0) % c.length]; used[p.id] = 1;
-        out.push({ esc: i + 1, slot: slot, p: p, alts: c.length, later: !hasStock(p) });
+        var c = stackCandidates(slot, mode), on = slotOn(slot, i + 1);
+        if (!c.length) return out.push({ esc: i + 1, slot: slot, p: null, list: [], on: on });
+        var id = stk.pick[mode + ":" + slot], p = c.filter(function (x) { return x.id === id; })[0] || c[0];
+        out.push({ esc: i + 1, slot: slot, p: p, list: c, on: on, later: !hasStock(p) });
       });
     });
     return out;
   }
+  /** Lo elige el cliente: vale en «Mejor precio» y, si está en mano, también en «Te llega hoy». */
+  function stackChoose(slot, p) {
+    stk.inc[slot] = true; stk.pick["todo:" + slot] = p.id;
+    if (hasStock(p)) stk.pick["hoy:" + slot] = p.id; else stk.mode = "todo";
+  }
   /** Lo que cuesta al mes: precio ÷ semanas que dura × 4.35. */
   function perMonth(p) { var w = weeksOf(p, stk.dias); return w ? Math.round((yourPrice(p) / w) * 4.35) : 0; }
   var moneyMonth = function (c) { return new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", minimumFractionDigits: 0, maximumFractionDigits: 0 }).format((Number(c) || 0) / 100); };
-  /** Resumen de los escalones que el cliente eligió llevar (stk.lvl). */
+  /** Resumen de lo que el cliente lleva. */
   function stackSummary(all) {
-    var rows = all.filter(function (it) { return it.esc <= stk.lvl; });
-    var items = rows.filter(function (it) { return it.p; });
-    var month = items.reduce(function (s, it) { return s + perMonth(it.p); }, 0);
+    var items = all.filter(function (it) { return it.p && it.on; });
     return {
-      rows: rows, items: items, month: month,
+      items: items, month: items.reduce(function (s, it) { return s + perMonth(it.p); }, 0),
       total: items.reduce(function (s, it) { return s + yourPrice(it.p); }, 0),
       noData: items.filter(function (it) { return !perMonth(it.p); }).length,
-      later: items.some(function (it) { return it.later; }),
-      first: items.filter(function (it) { return weeksOf(it.p, stk.dias) > 0; }).sort(function (a, b) { return weeksOf(a.p, stk.dias) - weeksOf(b.p, stk.dias); })[0]
+      later: items.some(function (it) { return it.later; })
     };
   }
-  var stkShown = "hoy";
-  function saveStack() { try { localStorage.setItem("nova-stack", JSON.stringify({ v: 2, obj: stk.obj, dias: stk.dias, remind: stk.remind, gainer: stk.gainer, lvl: stk.lvl })); } catch (e) {} }
+  var stkShown = "hoy", stkSame = false, spickSlot = "";
+  function saveStack() { try { localStorage.setItem("nova-stack", JSON.stringify({ v: 3, obj: stk.obj, dias: stk.dias, remind: stk.remind, gainer: stk.gainer, inc: stk.inc, pick: stk.pick })); } catch (e) {} }
   function openStack() { openX("stack"); renderStack(); }
   function srcLinks(keys) {
     return keys.map(function (k) { var s = SRC[k]; return s ? '<a href="' + s[1] + '" target="_blank" rel="noopener">' + esc(s[0]) + "</a>" : ""; }).filter(Boolean).join(" · ");
   }
+  /** Para «Elige tu …», «+ Agregar» y «Quitar … del stack». */
+  var SLOT_PICK = { "Proteínas": "proteína", "Ganadores de peso": "ganador", "Creatinas": "creatina", "Pre-entrenos": "pre-entreno", "Aminoácidos y recuperación": "BCAA o EAA", "Quemadores de grasa": "L-carnitina o CLA" };
+  var SLOT_ADD = { "Pre-entrenos": "Para entrenar con más energía", "Aminoácidos y recuperación": "Opcional · evidencia limitada", "Quemadores de grasa": "Opcional · evidencia limitada" };
+  var SLOT_ORDER = { "Proteínas": "costo por 25 g de proteína", "Ganadores de peso": "costo por 1,000 kcal", "Creatinas": "costo por 5 g de creatina", "Pre-entrenos": "costo por toma", "Aminoácidos y recuperación": "costo por toma", "Quemadores de grasa": "costo al día" };
+  var cap = function (t) { t = String(t || ""); return t.charAt(0).toUpperCase() + t.slice(1); };
   function renderStack() {
     var allH = stackItems("hoy"), allT = stackItems("todo");
     var H = stackSummary(allH), T = stackSummary(allT);
-    // Si lo mejor ya está en mano, se muestra un solo stack.
-    var same = T.items.length === H.items.length && H.items.every(function (it, i) { return T.items[i] && T.items[i].p.id === it.p.id; });
-    var mode = same ? "hoy" : !H.items.length ? "todo" : stk.mode === "todo" ? "todo" : "hoy";
-    var S = mode === "todo" ? T : H;
-    stkShown = mode;
-    var plan = stackPlan();
+    var hAny = allH.some(function (it) { return it.p; }), tAny = allT.some(function (it) { return it.p; });
+    // Si lo que lleva ya está en mano y es lo mismo en los dos, se muestra un solo stack.
+    var same = H.items.length > 0 && T.items.length === H.items.length && H.items.every(function (it, i) { return T.items[i] && T.items[i].p.id === it.p.id; });
+    var mode = same ? "hoy" : !hAny ? "todo" : stk.mode === "todo" ? "todo" : "hoy";
+    var S = mode === "todo" ? T : H, all = mode === "todo" ? allT : allH;
+    stkShown = mode; stkSame = same;
     var seg = function (cls, list, cur, attr) { return '<div class="' + cls + '">' + list.map(function (o) { return '<button type="button" data-x="' + attr + '" data-v="' + o[0] + '" aria-pressed="' + (String(cur) === String(o[0])) + '">' + o[1] + "</button>"; }).join("") + "</div>"; };
     var monthText = function (X) { return X.month ? "≈ " + moneyMonth(X.month) + " al mes" + (X.noData ? " + " + plural(X.noData, "producto", "productos") + " sin dato" : "") : "Duración: falta dato"; };
-    var pick = function (m, X, title, badge, note) {
-      return '<button type="button" data-x="mode" data-v="' + m + '" aria-pressed="' + (mode === m) + '"' + (X.items.length ? "" : " disabled") + ">" + badge +
-        "<b>" + title + "</b><strong>" + (X.items.length ? money(X.total) : "—") + "</strong><small>" + (X.items.length ? esc(monthText(X)) : "Nada en mano para este objetivo") + "</small><small>" + note + "</small></button>";
+    var pick = function (m, X, any, title, note) {
+      return '<button type="button" data-x="mode" data-v="' + m + '" aria-pressed="' + (mode === m) + '"' + (any ? "" : " disabled") + ">" +
+        "<b>" + title + "</b><strong>" + (X.items.length ? money(X.total) : "—") + "</strong><small>" + (!any ? "Nada en mano para este objetivo" : X.items.length ? esc(monthText(X)) : "Agrega al menos uno") + "</small><small>" + note + "</small></button>";
+    };
+    var none = function (it) {
+      return '<div class="stk stk-none"><span>No tenemos ' + esc(SLOT_NONE[it.slot] || it.slot.toLowerCase()) + (mode === "hoy" ? " en mano." : " en el catálogo.") + "</span>" +
+        (mode === "hoy" && tAny ? ' <button type="button" class="linkbtn" data-x="mode" data-v="todo">Ver en «Mejor precio»</button>' : "") + "</div>";
+    };
+    var add = function (it) {
+      var name = SLOT_PICK[it.slot] || it.slot;
+      return '<div class="stk-add"><div><b>' + esc(cap(name)) + "</b><small>" + esc(it.esc === 1 ? "Lo quitaste de tu stack" : SLOT_ADD[it.slot] || "") + "</small>" +
+        "<small>" + esc(it.p.name) + " · " + money(yourPrice(it.p)) + "</small></div>" +
+        '<button type="button" data-x="inc" data-v="' + esc(it.slot) + '" aria-label="Agregar ' + esc(name) + '">+ Agregar</button></div>';
     };
     var row = function (it) {
-      if (!it.p) return '<div class="stk stk-none"><span>No tenemos ' + esc(SLOT_NONE[it.slot] || it.slot.toLowerCase()) + (mode === "hoy" ? " en mano." : " en el catálogo.") + "</span>" + (mode === "hoy" && !same ? ' <button type="button" class="linkbtn" data-x="mode" data-v="todo">Ver en «Mejor precio»</button>' : "") + "</div>";
-      var w = weeksOf(it.p, stk.dias), pm = perMonth(it.p), why = stackWhy(it.p, it.slot, stk.obj);
+      if (!it.p) return none(it);
+      if (!it.on) return add(it);
+      var w = weeksOf(it.p, stk.dias), why = stackWhy(it.p, it.slot, stk.obj), name = SLOT_PICK[it.slot] || it.slot;
+      var line = [stackMetricText(it.p, it.slot), w ? "te dura " + weeksText(w) : "duración: falta dato"].filter(Boolean).join(" · ");
       return '<div class="stk"><button type="button" class="vph" data-act="open" data-id="' + esc(it.p.id) + '" aria-label="Ver ' + esc(it.p.name) + '" style="border:0;padding:0">' + photo(it.p) + "</button>" +
-        '<div class="vtx">' + (it.later ? '<span class="hoy later">Bajo pedido · 1 a 5 días</span>' : '<span class="hoy">' + ICON_BOLT + (hoy() === "hoy" ? "Hoy" : "Mañana") + "</span>") +
-        '<small class="stk-slot">' + esc(SLOT_SHORT[it.slot] || it.slot) + "</small><b>" + esc(it.p.name) + "</b><small>" +
-        (it.p.uso === "entreno" ? "Días de entreno" : tomasDia(it.p) > 1 ? tomasDia(it.p) + " tomas al día" : "1 toma diaria") + (w ? " · te dura " + weeksText(w) : " · duración: falta dato") + (pm ? " · ≈ " + moneyMonth(pm) + " al mes" : "") + "</small>" +
-        (stackMetricText(it.p, it.slot) ? '<small class="stk-met">' + esc(stackMetricText(it.p, it.slot)) + "</small>" : "") +
-        (why[0] ? '<small class="stk-why">' + esc(why[0]) + (why[1].length ? " <span>Fuente: " + srcLinks(why[1]) + "</span>" : "") + "</small>" : "") + "</div>" +
-        '<div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px"><b style="font-variant-numeric:tabular-nums">' + money(yourPrice(it.p)) + "</b>" +
-        (it.alts > 1 ? '<button type="button" class="swap" data-x="swap" data-v="' + esc(it.slot) + '" aria-label="Cambiar ' + esc((SLOT_SHORT[it.slot] || it.slot).toLowerCase()) + '">' + ICON_SWAP + "</button>" : "") + "</div></div>";
+        '<div class="vtx"><small class="stk-slot">' + esc(SLOT_SHORT[it.slot] || it.slot) + (it.esc === 3 ? " · evidencia limitada" : "") + "</small><b>" + esc(it.p.name) + "</b>" +
+        '<small class="stk-met">' + esc(line) + "</small>" +
+        (why[0] ? '<details class="stk-why"><summary>¿Por qué?</summary><p>' + esc(why[0]) + (why[1].length ? " <span>Fuente: " + srcLinks(why[1]) + "</span>" : "") + "</p></details>" : "") + "</div>" +
+        '<div class="stk-side"><b>' + money(yourPrice(it.p)) + '</b><button type="button" class="stk-chg" data-x="chg" data-v="' + esc(it.slot) + '" aria-label="Cambiar ' + esc(name) + '">Cambiar</button></div></div>';
     };
-    var escHead = function (e) {
-      return '<p class="stk-esc' + (e === 3 ? " e3" : "") + '">' + ESC_TXT[e] + "</p>" +
-        (e === 1 && stk.obj === "perdida" ? '<p class="stk-note">Sin creatina: retiene agua en el músculo y la báscula puede subir hasta 1 a 2 kg, aunque no es grasa. <span>Fuente: ' + srcLinks(["aisCrea"]) + "</span></p>" : "") +
-        (e === 2 ? '<p class="stk-note">Solo pre-entrenos con la cafeína confirmada en su etiqueta o por la marca, de hasta 400 mg por toma. Si eres sensible a la cafeína, estás embarazada o tienes alguna condición de salud, consulta a tu médico antes.</p>' : "");
-    };
-    var body = [1, 2, 3].filter(function (e) { return e <= stk.lvl; }).map(function (e) {
-      return escHead(e) + S.rows.filter(function (it) { return it.esc === e; }).map(row).join("");
-    }).join("");
-    var lvlInfo = plan.map(function (slots, i) { return "<li><b>" + (i + 1) + "</b> " + esc(slots.map(function (s) { return SLOT_SHORT[s] || s; }).join(" y ")) + (i === 2 ? " · evidencia limitada" : "") + "</li>"; }).join("");
-    var n = S.items.length;
-    var o = STACK_OBJ_TXT[stk.obj] || STACK_OBJ_TXT.masa;
+    var base = all.filter(function (it) { return it.esc === 1; }), extra = all.filter(function (it) { return it.esc > 1 && (it.p || it.on); });
+    var n = S.items.length, o = STACK_OBJ_TXT[stk.obj] || STACK_OBJ_TXT.masa;
+    var dias = S.items.some(function (it) { return it.p.uso === "entreno"; });
     $("xsheetin").innerHTML = '<div class="top"><button type="button" data-x="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Catálogo</button><span class="grow"></span></div>' +
       '<div class="card"><h2 class="dsp" style="font-size:30px;margin:0 0 6px">Tu stack para un mes</h2>' +
-      '<p style="color:var(--muted);font-size:14.5px;line-height:1.5;margin:0 0 14px">Por escalones y con evidencia: empieza por la base y sube si quieres. Cada producto dice por qué va y de dónde sale.</p>' +
-      '<p class="sec" style="margin:0 0 8px">1 · Tu objetivo</p>' + seg("segobj", STACK_OBJ.map(function (k) { return [k, STACK_OBJ_TXT[k][0]]; }), stk.obj, "obj") +
+      '<p class="stk-def" style="margin:0 0 14px">Lo que más evidencia tiene para tu objetivo. Toca «¿Por qué?» para ver el estudio.</p>' +
+      '<p class="sec" style="margin:0 0 8px">Tu objetivo</p>' + seg("segobj", STACK_OBJ.map(function (k) { return [k, STACK_OBJ_TXT[k][0]]; }), stk.obj, "obj") +
       '<p class="stk-def">' + esc(o[1]) + "</p>" +
       (stk.obj === "masa" ? '<p class="sec" style="margin:14px 0 8px">¿Te cuesta comer lo suficiente para subir de peso?</p>' + seg("seg2", [["no", "No"], ["si", "Sí, me cuesta"]], stk.gainer ? "si" : "no", "gainer") +
-        '<p class="stk-def">' + (stk.gainer ? "Va un ganador en lugar de la proteína: no necesitas los dos." : "Va proteína. Si te cuesta comer, un ganador la reemplaza (nunca los dos).") + "</p>" : "") +
-      '<p class="sec" style="margin:14px 0 8px">2 · Días que entrenas</p>' + seg("seg4", [[3, "3"], [4, "4"], [5, "5"], [6, "6"]], stk.dias, "dias") +
-      '<p class="sec" style="margin:14px 0 8px">3 · ¿Hasta qué escalón?</p>' + seg("seg3", [[1, "Solo el 1"], [2, "1 y 2"], [3, "Los 3"]], stk.lvl, "lvl") +
-      '<ol class="stk-lvls">' + lvlInfo + "</ol></div>" +
-      '<div class="card"><p class="sec" style="margin:0 0 8px">4 · Tu stack</p>' +
-      (!H.items.length && !T.items.length ? '<p style="color:var(--muted)">Ahora no tenemos productos para este objetivo. Escríbenos por WhatsApp y te armamos uno.</p>' :
-        (same ? '<p class="stk-same">' + ICON_BOLT + "Lo más conveniente ya está en mano: te llega " + hoy() + ".</p>" :
+        '<p class="stk-def">' + (stk.gainer ? "Va un ganador en lugar de la proteína (nunca los dos)." : "Si te cuesta, un ganador reemplaza a la proteína (nunca los dos).") + "</p>" : "") +
+      "</div>" +
+      '<div class="card">' +
+      (!hAny && !tAny ? '<p style="color:var(--muted)">Ahora no tenemos productos para este objetivo. Escríbenos por WhatsApp y te armamos uno.</p>' :
+        (same ? '<p class="stk-same">' + ICON_BOLT + "Todo tu stack está en mano: te llega " + hoy() + ".</p>" :
           '<div class="stkpick" role="group" aria-label="Elige tu stack">' +
-            pick("hoy", H, "Te llega " + hoy(), '<span class="hoy">' + ICON_BOLT + (hoy() === "hoy" ? "Hoy" : "Mañana") + "</span>", "Solo lo que está en mano") +
-            pick("todo", T, "Mejor precio", '<span class="hoy later">1 a 5 días</span>', "Todo el catálogo · por paquetería") + "</div>") +
-        body) + "</div>" +
-      (n ? '<div class="card"><div class="row" style="padding-top:0"><span>Total a pagar</span><b style="font-size:22px">' + money(S.total) + "</b></div>" +
-        (S.month ? '<div class="row"><span>Te cuesta al mes</span><b>' + esc(monthText(S)) + "</b></div>" : "") +
-        (S.first ? '<div class="row"><span>Lo primero que se acaba</span><b>' + esc(S.first.p.name.split(" ").slice(0, 3).join(" ")) + ", en " + weeksText(weeksOf(S.first.p, stk.dias)) + "</b></div>" : "") +
+            pick("hoy", H, hAny, "Te llega " + hoy(), "Solo lo que está en mano") +
+            pick("todo", T, tAny, "Mejor precio", "Todo el catálogo · 1 a 5 días") + "</div>") +
+        '<p class="stk-esc">La base</p>' +
+        (stk.obj === "perdida" ? '<p class="stk-note">Sin creatina: retiene agua y la báscula puede subir 1 a 2 kg. <span>Fuente: ' + srcLinks(["aisCrea"]) + "</span></p>" : "") +
+        base.map(row).join("") +
+        (extra.length ? '<p class="stk-esc e3">Puedes sumar</p>' + extra.map(row).join("") : "")) + "</div>" +
+      (hAny || tAny ? '<div class="card">' +
+        (dias ? '<label class="stk-dias">Entrenas <select id="stk-dias" aria-label="Días que entrenas a la semana">' + [3, 4, 5, 6].map(function (d) { return '<option value="' + d + '"' + (stk.dias === d ? " selected" : "") + ">" + d + "</option>"; }).join("") + "</select> días a la semana</label>" : "") +
+        '<div class="row" style="padding-top:0"><span>Total a pagar</span><b style="font-size:22px">' + (n ? money(S.total) : "—") + "</b></div>" +
+        (n && S.month ? '<div class="row"><span>Te cuesta al mes</span><b>' + esc(monthText(S)) + "</b></div>" : "") +
         (S.later ? '<p class="pt" style="margin-top:8px;line-height:1.45">Lleva productos bajo pedido: llegan en 1 a 5 días hábiles y todo tu pedido se envía por paquetería.</p>' : "") +
-        '<label class="remind" style="margin-top:10px"><input type="checkbox" id="stk-remind"' + (stk.remind ? " checked" : "") + '><span><b>Avísame antes de que se acabe</b><span>Al terminar tu pedido te pedimos tu correo y te escribimos 5 días antes, con tu pedido listo para repetir. Lo apagas cuando quieras.</span></span></label>' +
-        '<button type="button" class="cta full" data-x="addall" style="margin-top:12px">Agregar ' + (n === 1 ? "al pedido" : "los " + n) + (S.later ? " · llega en 1 a 5 días" : hoy() === "hoy" ? " · te llega hoy" : " · te llega mañana") + "</button></div>" : "") +
-      '<p class="legal">Cómo lo armamos: en cada hueco va el más barato por lo que importa en su tipo (25 g de proteína, 5 g de creatina, toma o día) y que te dure de 3 a 10 semanas; con ⇄ ves otras opciones. Sugerencias generales con base en estudios, no son consejo médico. Si tienes alguna condición de salud, consulta a tu médico.</p>';
+        (n ? '<label class="remind" style="margin-top:10px"><input type="checkbox" id="stk-remind"' + (stk.remind ? " checked" : "") + '><span><b>Avísame antes de que se acabe</b><span>Al terminar te pedimos tu correo y te escribimos 5 días antes. Lo apagas cuando quieras.</span></span></label>' +
+          '<button type="button" class="cta full" data-x="addall" style="margin-top:12px">Agregar ' + (n === 1 ? "al pedido" : "los " + n) + (S.later ? " · llega en 1 a 5 días" : hoy() === "hoy" ? " · te llega hoy" : " · te llega mañana") + "</button>"
+          : '<p class="pt">Agrega al menos un producto.</p>') + "</div>" : "") +
+      '<p class="legal">En cada lugar va primero lo que más rinde por lo que importa en su tipo (25 g de proteína, 5 g de creatina o una toma). Sugerencias generales con base en estudios; no son consejo médico.</p>';
     if ($("stk-remind")) $("stk-remind").onchange = function () { stk.remind = this.checked; saveStack(); };
+    if ($("stk-dias")) $("stk-dias").onchange = function () { stk.dias = [3, 4, 5, 6].indexOf(Number(this.value)) >= 0 ? Number(this.value) : 4; saveStack(); renderStack(); };
   }
+  /** «Cambiar»: la lista de su tipo (primero lo que más rinde) y «Quitar». Con un solo stack, todo el catálogo. */
+  function openPick(slot) {
+    var lm = stkSame ? "todo" : stkShown;
+    var it = stackItems(lm).filter(function (x) { return x.slot === slot; })[0];
+    if (!it || !it.list.length) return;
+    spickSlot = slot;
+    var name = SLOT_PICK[slot] || slot, cur = it.on ? it.p.id : "";
+    $("spick").innerHTML = '<div class="dim" data-sp="close"></div><div class="panel" role="dialog" aria-modal="true" aria-labelledby="sp-t"><div class="handle"></div>' +
+      '<div class="head"><b id="sp-t">Elige tu ' + esc(name) + '</b><button class="xbtn" type="button" data-sp="close" aria-label="Cerrar">' + ICON_X + "</button></div>" +
+      '<p class="sp-sub">' + plural(it.list.length, "opción", "opciones") + (lm === "todo" ? " en todo el catálogo" : " en mano") + ". Primero lo que más rinde (" + esc(SLOT_ORDER[slot] || "costo por toma") + ").</p>" +
+      '<div class="fbody">' + it.list.map(function (p) {
+        var on = p.id === cur, w = weeksOf(p, stk.dias), met = stackMetricText(p, slot);
+        return '<button type="button" class="sp-opt' + (on ? " on" : "") + '" data-sp="pick" data-id="' + esc(p.id) + '" aria-pressed="' + on + '">' +
+          '<span class="vph">' + photo(p) + '</span><span class="sp-tx"><b>' + esc(p.name) + "</b><small>" + esc(met ? [met, w ? "te dura " + weeksText(w) : ""].filter(Boolean).join(" · ") : "Aún sin dato para comparar") + "</small>" +
+          (lm === "todo" ? "<small>" + (hasStock(p) ? "En mano" : "Bajo pedido · 1 a 5 días") + "</small>" : "") + "</span>" +
+          '<span class="sp-pr"><b>' + money(yourPrice(p)) + "</b>" + (on ? ICON_CHECK : "") + "</span></button>";
+      }).join("") + "</div>" +
+      (it.on ? '<button class="ghost" type="button" data-sp="off" style="margin-top:10px">Quitar ' + esc(name) + " del stack</button>" : "") + "</div>";
+    pushLayer("spick");
+    $("spick").classList.add("on");
+    var sel = $("spick").querySelector(".sp-opt.on"); if (sel && sel.scrollIntoView) sel.scrollIntoView({ block: "nearest" });
+  }
+  function closePick() {
+    resetDrag(document.querySelector("#spick .panel"));
+    $("spick").classList.remove("on"); $("spick").innerHTML = "";
+    if (layers[layers.length - 1] === "stack") renderStack();
+  }
+  $("spick").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-sp]"); if (!b) return;
+    var a = b.getAttribute("data-sp");
+    if (a === "pick") {
+      var id = b.getAttribute("data-id"), p = products.filter(function (x) { return x.id === id; })[0];
+      if (p) { if (stkShown === "hoy" && !stkSame) { stk.inc[spickSlot] = true; stk.pick["hoy:" + spickSlot] = p.id; } else stackChoose(spickSlot, p); saveStack(); }
+    }
+    if (a === "off") { stk.inc[spickSlot] = false; saveStack(); }
+    back();
+  });
   $("xsheet").addEventListener("click", function (e) {
     var b = e.target.closest("[data-x]"); if (!b) return;
     var x = b.getAttribute("data-x"), v = b.getAttribute("data-v");
     if (x === "close") return back();
     if (x === "more") { back(); toast("Abre otro producto y toca «Comparar»", ""); return; }
     if (x === "drop") { var i = cmp.indexOf(b.getAttribute("data-id")); if (i >= 0) cmp.splice(i, 1); renderCmpFab(); return renderCompare(); }
-    if (x === "obj") { if (STACK_OBJ.indexOf(v) >= 0) stk.obj = v; stk.swap = {}; saveStack(); return renderStack(); }
-    if (x === "gainer") { stk.gainer = v === "si"; stk.swap = {}; saveStack(); return renderStack(); }
-    if (x === "dias") { stk.dias = Number(v) || 4; saveStack(); return renderStack(); }
-    if (x === "lvl") { stk.lvl = Math.min(3, Math.max(1, Number(v) || 2)); saveStack(); return renderStack(); }
+    if (x === "obj") { if (STACK_OBJ.indexOf(v) >= 0) stk.obj = v; saveStack(); return renderStack(); }
+    if (x === "gainer") { stk.gainer = v === "si"; saveStack(); return renderStack(); }
     if (x === "mode") { stk.mode = v === "todo" ? "todo" : "hoy"; return renderStack(); }
-    if (x === "swap") { var k = stkShown + ":" + v; stk.swap[k] = (stk.swap[k] || 0) + 1; return renderStack(); }
+    if (x === "chg") return openPick(v);
+    if (x === "inc") { stk.inc[v] = true; saveStack(); return renderStack(); }
     if (x === "addall") {
-      // Lo que se ve en pantalla: «Te llega hoy» o «Mejor precio», solo los escalones elegidos.
+      // Lo que se ve en pantalla («Te llega hoy» o «Mejor precio»), solo lo que el cliente lleva.
       var its = stackSummary(stackItems(stkShown)).items, flav = "";
       its.forEach(function (it) { if (!cart[it.p.id]) { cart[it.p.id] = 1; if (needsFlavor(it.p)) flav = it.p.id; } });
       save(); renderBar();
