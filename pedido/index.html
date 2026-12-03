@@ -7,6 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://yqosgsrqffiyrwpgqxag.supabase.co https://tiles.openfreemap.org; connect-src https://yqosgsrqffiyrwpgqxag.supabase.co https://tiles.openfreemap.org https://photon.komoot.io; worker-src blob:; child-src blob:; font-src 'self' data:; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#0F0F12">
+<script src="../tema.js"></script>
 <title>Arma tu pedido · GGG Nova Supps</title>
 <meta name="description" content="Suplementos originales con entrega local y envíos a todo México. Arma tu pedido en línea y te lo confirmamos por WhatsApp.">
 <meta property="og:type" content="website">
@@ -429,8 +430,8 @@
   .nt tr:last-child td { border-bottom: 0; }
   .vb { display: flex; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
   .vb:last-child { border-bottom: 0; }
-  .vb .vph { width: 52px; height: 52px; flex: none; border-radius: 10px; background: var(--bg); overflow: hidden; display: grid; place-items: center; }
-  .vb .vph img, .vb .vph svg { max-width: 100%; max-height: 100%; }
+  .vb .vph { position: relative; width: 52px; height: 52px; flex: none; border-radius: 10px; background: var(--bg); overflow: hidden; display: grid; place-items: center; }
+  .vb .vph svg { width: 100%; height: 100%; }
   .vb .vtx { flex: 1; min-width: 0; font-size: 14px; line-height: 1.35; }
   .vb .vtx b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .vb .add { width: auto; padding: 0 14px; height: 40px; }
@@ -442,8 +443,8 @@
   .cmp .r > span.l { text-align: left; color: var(--muted); font-size: 12.5px; }
   .cmp .best { font-weight: 800; color: #5C4200; background: #FFF1C7; border-radius: 8px; padding: 2px 0; }
   .cmp .hd > span { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-  .cmp .hd .ph2 { width: 64px; height: 64px; border-radius: 12px; background: var(--bg); overflow: hidden; display: grid; place-items: center; }
-  .cmp .hd .ph2 img, .cmp .hd .ph2 svg { max-width: 100%; max-height: 100%; }
+  .cmp .hd .ph2 { position: relative; width: 64px; height: 64px; border-radius: 12px; background: var(--bg); overflow: hidden; display: grid; place-items: center; }
+  .cmp .hd .ph2 svg { width: 100%; height: 100%; }
   .cmp .hd b { font-size: 12.5px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .cmp .win { font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; padding: 3px 8px; border-radius: 999px; background: #F2C14E; color: #2A1E00; }
   .cmp .x { border: 0; background: none; color: var(--muted); font-size: 12.5px; text-decoration: underline; min-height: 32px; }
@@ -453,8 +454,10 @@
   .seg3 button[aria-pressed="true"], .seg4 button[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
   .stk { display: flex; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
   .stk:last-child { border-bottom: 0; }
-  .stk .vph { width: 60px; height: 60px; flex: none; border-radius: 12px; background: var(--bg); overflow: hidden; display: grid; place-items: center; }
-  .stk .vph img, .stk .vph svg { max-width: 100%; max-height: 100%; }
+  .stk .vph { position: relative; width: 60px; height: 60px; flex: none; border-radius: 12px; background: var(--bg); overflow: hidden; display: grid; place-items: center; }
+  .stk .vph svg { width: 100%; height: 100%; }
+  /* La foto completa dentro del recuadro: limita ancho y alto (un bote alto ya no se corta). */
+  .vb .vph img, .stk .vph img, .cmp .hd .ph2 img { position: absolute; inset: 4px; width: calc(100% - 8px); height: calc(100% - 8px); object-fit: contain; }
   .stk .vtx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
   .stk .vtx b { font-size: 15px; line-height: 1.3; }
   .stk .vtx small { color: var(--muted); font-size: 13px; }
@@ -631,6 +634,40 @@
   .stk-same { display: flex; align-items: center; gap: 6px; color: var(--gold); font-weight: 700; font-size: 14.5px; margin: 0 0 4px; }
   .stk-same svg { width: 16px; height: 16px; flex: none; }
   .stk .stk-met { color: var(--gold); font-weight: 700; }
+  /* 2.19.7 · Stack por escalones: 5 objetivos, ganador o proteína, hasta qué escalón y por qué va cada uno. */
+  .segobj, .seg2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .segobj button:last-child:nth-child(odd) { grid-column: span 2; }
+  .segobj button, .seg2 button { min-height: 52px; padding: 0 10px; border-radius: 14px; border: 1px solid var(--line2); background: var(--paper); color: var(--ink); font-weight: 700; font-size: 15px; }
+  .segobj button[aria-pressed="true"], .seg2 button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--onInk); }
+  .stk-def { color: var(--muted); font-size: 13.5px; line-height: 1.45; margin: 8px 2px 0; }
+  .stk-lvls { list-style: none; margin: 10px 2px 0; padding: 0; display: grid; gap: 6px; }
+  .stk-lvls li { color: var(--muted); font-size: 13.5px; line-height: 1.4; }
+  .stk-lvls b { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 10px; background: var(--field); color: var(--ink); font-size: 12px; margin-right: 6px; }
+  .stk-esc { font-family: var(--display); font-weight: 800; text-transform: uppercase; font-size: 14px; letter-spacing: .02em; line-height: 1.2; color: var(--gold); margin: 18px 0 2px; }
+  .stk-esc.e3 { color: var(--muted); }
+  .stk-note { color: var(--muted); font-size: 12.5px; line-height: 1.45; margin: 2px 0 4px; }
+  .stk .stk-slot { text-transform: uppercase; letter-spacing: .06em; font-size: 11px; font-weight: 800; color: var(--faint); }
+  .stk .stk-why { color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+  .stk-why a, .stk-note a { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
+  /* 2.19.7 · Modo claro de 7:00 a 18:59 (tema.js pone html[data-theme] con la hora del teléfono).
+     Mismos botones, bordes y letras: solo cambian los colores. El mapa y la intro de la marca no cambian. */
+  .logo-l { display: none; }
+  html[data-theme="light"] .logo-l { display: block; }
+  html[data-theme="light"] .logo-d { display: none; }
+  html[data-theme="light"] {
+    color-scheme: light;
+    --bg: #F5F2EA; --paper: #FFFFFF; --ink: #18181A; --muted: #5E5850; --faint: #6E6858; --line: #E4DED2; --line2: #D3CBBB; --field: #EFEADF;
+    --red: #D9252F; --redSoft: #FDECEC; --redText: #B3141D; --green: #1F7A3D; --greenSoft: #E7F5EC; --amber: #8A6100; --amberSoft: #FFF4E0;
+    --gold: #8A6100; --goldDeep: #FFF6DA; --goldLine: #EBD38A; --onInk: #FFFFFF;
+  }
+  html[data-theme="light"] ::selection { background: #F6E3A6; color: var(--ink); }
+  html[data-theme="light"] .tools select { color-scheme: light; }
+  html[data-theme="light"] .bar { background: rgba(245, 242, 234, .94); }
+  html[data-theme="light"] .dfoot { background: linear-gradient(rgba(245, 242, 234, 0), var(--bg) 30%); }
+  html[data-theme="light"] .skel { background: linear-gradient(90deg, #EFEADF, #F7F4EE, #EFEADF); background-size: 200% 100%; }
+  html[data-theme="light"] .hoy { background: #F2C14E; color: #18181A !important; }
+  html[data-theme="light"] .hoy.later { background: var(--field); color: #4A453D !important; }
+  html[data-theme="light"] .pinlocate { color: var(--ink); }
 </style>
 </head>
 <body>
@@ -655,7 +692,7 @@
 </script>
 <div class="wrap" id="app">
   <header>
-    <img src="../logo-oscuro.webp" alt="GGG · Nova Supps" width="107" height="44">
+    <img class="logo-d" src="../logo-oscuro.webp" alt="GGG · Nova Supps" width="107" height="44"><img class="logo-l" src="logo.png" alt="GGG · Nova Supps" width="105" height="44">
     <a id="wa" href="#" hidden aria-label="Escríbenos por WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.6A8.4 8.4 0 1 1 21 11.5z"/></svg></a>
   </header>
   <main id="main">
@@ -692,7 +729,7 @@
     var render = function () {
       if (!$("ts")) return;
       try { if (tsWidget !== null) window.turnstile.remove(tsWidget); } catch (e) {}
-      tsWidget = window.turnstile.render("#ts", { sitekey: TURNSTILE_SITE_KEY, language: "es", theme: "dark" });
+      tsWidget = window.turnstile.render("#ts", { sitekey: TURNSTILE_SITE_KEY, language: "es", theme: document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark" });
     };
     if (window.turnstile) return render();
     window._tsReady = render;
@@ -725,8 +762,15 @@
   // 2.15.3 · Filtro igual al de Vender: rápidos (existencia, precio), tipo de suplemento, marca y precio.
   var fl = { tipos: [], marcas: [], precios: [], avail: false, sort: "", obj: "" }, acc = { tipo: true, marca: false, precio: false };
   // 2.19.0 · Comparador (hasta 3) y «Arma tu stack».
-  var cmp = [], stk = { obj: "masa", dias: 4, swap: {}, remind: true };
-  try { var savedStk = JSON.parse(localStorage.getItem("nova-stack") || "null"); if (savedStk && savedStk.v === 1) { stk.obj = savedStk.obj || stk.obj; stk.dias = Number(savedStk.dias) || 4; stk.remind = savedStk.remind !== false; } } catch (e) {}
+  var cmp = [], stk = { obj: "masa", dias: 4, swap: {}, remind: true, gainer: false, lvl: 2 };
+  try {
+    var savedStk = JSON.parse(localStorage.getItem("nova-stack") || "null");
+    if (savedStk && (savedStk.v === 1 || savedStk.v === 2)) {
+      if (["masa", "fuerza", "recomp", "definicion", "perdida"].indexOf(savedStk.obj) >= 0) stk.obj = savedStk.obj;
+      stk.dias = Number(savedStk.dias) || 4; stk.remind = savedStk.remind !== false;
+      if (savedStk.v === 2) { stk.gainer = savedStk.gainer === true; stk.lvl = [1, 2, 3].indexOf(Number(savedStk.lvl)) >= 0 ? Number(savedStk.lvl) : 2; }
+    }
+  } catch (e) {}
   var PRICES = [["p1", "Hasta $500", 0, 50000], ["p2", "$500 – $900", 50000, 90000], ["p3", "Más de $900", 90000, Infinity]];
 
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
@@ -1747,7 +1791,12 @@
     $("detailin").innerHTML = html;
     $("dback").onclick = back;
     if ($("dcmp")) $("dcmp").onclick = function () { toggleCompare(p.id); };
-    if ($("dstk")) $("dstk").onclick = function () { var o = objOf(p).filter(function (z) { return STACK_OBJ.indexOf(z) >= 0; })[0]; if (o) stk.obj = o; openStack(); };
+    if ($("dstk")) $("dstk").onclick = function () {
+      // 2.19.7 · Desde un ganador: ganancia muscular con ganador; si no, el objetivo del producto.
+      if (tipoOf(p) === "Ganadores de peso") { stk.obj = "masa"; stk.gainer = true; }
+      else { var o = objOf(p).filter(function (z) { return STACK_OBJ.indexOf(z) >= 0; })[0]; if (o) stk.obj = o; }
+      stk.swap = {}; openStack();
+    };
     $("dok").onclick = function () {
       if (!cart[p.id] && list.length > 1) { toast("Elige el sabor que quieres", "flavor"); pulseFlavors(); return; }
       if (!cart[p.id]) setQty(p.id, 1, "qty");
@@ -1893,6 +1942,8 @@
       rows.push(["Tomas al día", function (p) { return Number(p.tomas_dia) || 0; }, function (v) { return v ? String(v).replace(/\.0$/, "") : "—"; }, "none"]);
       rows.push(["Precio al día", function (p) { return Number(p.tomas_dia) > 0 ? stackMetric(p, tipo) : 0; }, function (v) { return v ? money(v) : "—"; }, "min"]);
     }
+    // 2.19.7 · Pre-entrenos: la cafeína por toma (solo informa; no gana el que trae más).
+    if (tipo === "Pre-entrenos") rows.push(["Cafeína por toma", function (p) { var c = cafOf(p); return c == null ? 0 : c === 0 ? -1 : c; }, function (v) { return v > 0 ? Math.round(v) + " mg" : v < 0 ? "Sin estimulantes" : "Sin dato"; }, "none"]);
     rows.push(["Te dura", function (p) { return weeksOf(p, stk.dias); }, function (v) { return v ? (v < 1.5 ? Math.max(1, Math.round(v * 7)) + " días" : Math.round(v) + " sem") : "—"; }, "max"]);
     rows.push(["Llega", function (p) { return hasStock(p) ? 2 : onOrder(p) ? 0 : 1; }, function (v) { return v === 2 ? (hoy() === "hoy" ? "Hoy" : "Mañana") : v === 1 ? "1 a 5 días" : "Sobre pedido"; }, "max"]);
     var n = ps.length;
@@ -1919,32 +1970,80 @@
   }
 
   // --- arma tu stack
-  var STACK_OBJ = ["fuerza", "masa", "definicion"];
-  var STACK_SLOTS = {
-    fuerza: ["Creatinas", "Pre-entrenos", "Proteínas"],
-    masa: ["Proteínas", "Creatinas", "Ganadores de peso"],
-    definicion: ["Proteínas", "Aminoácidos y recuperación", "Quemadores de grasa"]
-  };
   /**
-   * 2.19.5 · Motor del stack. Cada hueco (creatina, pre-entreno, proteína…) elige con un puntaje
-   * (menor = mejor):
-   *   · costo por toma, o por 25 g de proteína en proteínas cuando la ficha trae los gramos;
-   *   · sin porciones capturadas NO se castiga: toma el costo típico (mediana) de su hueco;
-   *   · «para un mes»: lo que dura más de 10 semanas o menos de 3 se penaliza;
-   *   · lo que no es de su objetivo se penaliza y lo más pedido gana un poco.
-   * Dos stacks lado a lado: «Te llega hoy» (solo lo que está en mano) y «Mejor precio» (todo el
-   * catálogo: lo bajo pedido llega en 1 a 5 días y el pedido completo se envía por paquetería).
-   * Fuera del stack: muestras y piezas de menos de 5 tomas; en pre-entrenos, los ingredientes
-   * sueltos (beta-alanina, citrulina, glicerol, hidratación, creatina, aminoácidos); en definición,
-   * el hueco de aminoácidos solo toma BCAA o EAA.
+   * 2.19.7 · Stack por escalones, con evidencia y sin suposiciones. Cada renglón dice por qué va y
+   * de dónde sale:
+   *   Escalón 1 · la base: proteína y creatina (en pérdida de peso solo proteína: la creatina retiene
+   *     agua y la báscula sube). En ganancia muscular, si al cliente le cuesta comer, el ganador
+   *     reemplaza a la proteína (nunca los dos).
+   *   Escalón 2 · pre-entreno con la cafeína CONFIRMADA en su ficha, de 1 a 400 mg por toma.
+   *   Escalón 3 · opcional, evidencia limitada: BCAA/EAA (ganancia muscular y fuerza) o quemador
+   *     sin estimulantes, L-carnitina o CLA (recomposición, definición y pérdida de peso), para no
+   *     sumar cafeína al pre-entreno.
+   * El cliente elige hasta qué escalón lleva; el total y «Agregar» solo cuentan esos.
    */
+  var STACK_OBJ = ["masa", "fuerza", "recomp", "definicion", "perdida"];
+  var STACK_OBJ_TXT = {
+    masa: ["Ganancia muscular", "Subir músculo comiendo un poco más de lo que gastas."],
+    fuerza: ["Fuerza", "Levantar más peso."],
+    recomp: ["Recomposición", "Bajar grasa y subir músculo a la vez, con tus calorías de mantenimiento."],
+    definicion: ["Definición", "Bajar grasa sin perder músculo, comiendo un poco menos de lo que gastas."],
+    perdida: ["Pérdida de peso", "Bajar de peso comiendo menos de lo que gastas."]
+  };
+  var STACK_PLAN = {
+    masa: [["Proteínas", "Creatinas"], ["Pre-entrenos"], ["Aminoácidos y recuperación"]],
+    fuerza: [["Creatinas", "Proteínas"], ["Pre-entrenos"], ["Aminoácidos y recuperación"]],
+    recomp: [["Proteínas", "Creatinas"], ["Pre-entrenos"], ["Quemadores de grasa"]],
+    definicion: [["Proteínas", "Creatinas"], ["Pre-entrenos"], ["Quemadores de grasa"]],
+    perdida: [["Proteínas"], ["Pre-entrenos"], ["Quemadores de grasa"]]
+  };
+  var ESC_TXT = ["", "Escalón 1 · La base", "Escalón 2 · Para entrenar con más energía", "Escalón 3 · Opcional · evidencia limitada"];
+  var SLOT_SHORT = { "Proteínas": "proteína", "Ganadores de peso": "ganador", "Creatinas": "creatina", "Pre-entrenos": "pre-entreno con cafeína", "Aminoácidos y recuperación": "BCAA o EAA", "Quemadores de grasa": "L-carnitina o CLA" };
+  var SLOT_NONE = { "Proteínas": "proteína", "Ganadores de peso": "ganadores", "Creatinas": "creatina", "Pre-entrenos": "pre-entrenos con la cafeína confirmada", "Aminoácidos y recuperación": "BCAA ni EAA", "Quemadores de grasa": "L-carnitina ni CLA" };
+  /** Fuentes (estudios y guías) de cada recomendación. */
+  var SRC = {
+    morton: ["Morton 2018, 49 estudios", "https://pubmed.ncbi.nlm.nih.gov/28698222/"],
+    issnProt: ["ISSN 2017, proteína", "https://pubmed.ncbi.nlm.nih.gov/28642676/"],
+    leidy: ["Leidy 2015", "https://pubmed.ncbi.nlm.nih.gov/25926512/"],
+    aisMix: ["AIS, grupo A", "https://www.ausport.gov.au/ais/nutrition/supplements/group_a/sports-foods2/mixed-macronutrient-supplement2"],
+    issnCrea: ["ISSN 2017, creatina", "https://pubmed.ncbi.nlm.nih.gov/28615996/"],
+    aisCrea: ["AIS, creatina", "https://www.ausport.gov.au/ais/nutrition/supplements/group_a/performance-supplements2/creatine/are-there-any-concerns-or-considerations"],
+    issnCaf: ["ISSN 2021, cafeína", "https://jissn.biomedcentral.com/articles/10.1186/s12970-020-00383-4"],
+    fda: ["FDA", "https://www.fda.gov/consumers/consumer-updates/spilling-beans-how-much-caffeine-too-much"],
+    wolfe: ["Wolfe 2017", "https://jissn.biomedcentral.com/articles/10.1186/s12970-017-0184-9"],
+    aisC: ["AIS, grupo C", "https://www.ais.gov.au/__data/assets/pdf_file/0006/1082517/AIS-Supplement-Framework-ABCD-System_v5.pdf"],
+    carn: ["Meta-análisis 2016, carnitina", "https://pubmed.ncbi.nlm.nih.gov/27335245/"],
+    cla: ["Onakpoya 2012, CLA", "https://pubmed.ncbi.nlm.nih.gov/21990002/"]
+  };
+  function cafOf(p) { var v = p ? p.cafeina_mg : null; return v == null || v === "" || !isFinite(Number(v)) ? null : Number(v); }
+  /** Por qué va este producto en este objetivo: [texto, fuentes]. */
+  function stackWhy(p, slot, obj) {
+    if (slot === "Proteínas") {
+      if (obj === "definicion") return ["Comiendo menos, la ISSN indica que puede hacer falta de 2.3 a 3.1 g de proteína por kg de peso al día para conservar músculo si ya entrenas.", ["issnProt"]];
+      if (obj === "perdida") return ["Comer de 1.2 a 1.6 g de proteína por kg al día (25 a 30 g por comida) ayuda con el apetito y el peso, y a conservar músculo al comer menos.", ["leidy"]];
+      return ["Con pesas, la proteína extra suma músculo y fuerza; arriba de 1.6 g por kg de peso al día ya no suma más.", ["morton"]];
+    }
+    if (slot === "Ganadores de peso") return ["Si te cuesta comer, un licuado con calorías, carbohidratos y proteína te ayuda a llegar a lo que necesitas para subir. Primero la comida; esto la completa.", ["aisMix"]];
+    if (slot === "Creatinas") return ["El suplemento con más evidencia para ganar fuerza y masa magra entrenando: 3 a 5 g al día." + (obj === "definicion" || obj === "recomp" ? " Puede subir hasta 1 a 2 kg de agua en la báscula; no es grasa." : ""), obj === "definicion" || obj === "recomp" ? ["issnCrea", "aisCrea"] : ["issnCrea"]];
+    if (slot === "Pre-entrenos") return ["Su base es la cafeína: de 3 a 6 mg por kg de peso mejora el rendimiento. Este trae " + Math.round(cafOf(p) || 0) + " mg por toma; no pases de 400 mg al día sumando café y bebidas.", ["issnCaf", "fda"]];
+    if (slot === "Aminoácidos y recuperación") return ["Evidencia limitada: solos no se ha demostrado que construyan músculo; la proteína completa sí.", ["wolfe", "aisC"]];
+    if (slot === "Quemadores de grasa") {
+      var n = String(p.name || ""), carn = /carnitin|carnigen/i.test(n), cla = /\bcla\b/i.test(n);
+      return ["Evidencia limitada, sin estimulantes (no suma cafeína al pre-entreno)." +
+        (carn ? " L-carnitina: en estudios bajó 1.3 kg más que el placebo y el efecto se reduce con el tiempo." : "") +
+        (cla ? " CLA: 0.7 kg más que el placebo; no está claro que sea relevante." : ""), (carn ? ["carn"] : []).concat(cla ? ["cla"] : [])];
+    }
+    return ["", []];
+  }
   var SAMPLE_RE = /muestra|sample|\b1\s*(servicio|serving|stick|pack|sobre|scoop)s?\b/i;
   var PRE_PARTIAL_RE = /beta.?alan|citrul|glycerol|glicerol|aquedus|hydration|hidrataci|\bcrea\b|crea-?\d|bcaa|amino|\bstick/i;
-  function stackEligible(p, slot, obj) {
+  var BURN_OK_RE = /carnitin|carnigen|\bcla\b/i, BURN_NO_RE = /acetyl|acetil|cromo|chrom/i;
+  function stackEligible(p, slot) {
     var n = porcionesOf(p), name = String(p.name || "");
     if ((n && n < 5) || SAMPLE_RE.test(name)) return false;
-    if (slot === "Pre-entrenos" && PRE_PARTIAL_RE.test(name)) return false;
-    if (slot === "Aminoácidos y recuperación" && obj === "definicion" && !/bcaa|\beaa/i.test(String(p.segment || "") + " " + name)) return false;
+    if (slot === "Pre-entrenos") { var c = cafOf(p); return !PRE_PARTIAL_RE.test(name) && c != null && c > 0 && c <= 400; }
+    if (slot === "Aminoácidos y recuperación") return /bcaa|\beaa/i.test(String(p.segment || "") + " " + name);
+    if (slot === "Quemadores de grasa") return BURN_OK_RE.test(name) && !BURN_NO_RE.test(name);
     return true;
   }
   /** 0 = tiene precio por toma y el dato de su tipo; 1 = solo precio por toma; 2 = sin porciones. */
@@ -1978,6 +2077,7 @@
     if (slot === "Ganadores de peso") return money(t) + " por licuado" + (kcalOf(p) ? " · " + money(Math.round((t * 1000) / kcalOf(p))) + " por 1,000 kcal" : "") + (protOf(p) ? " · " + protOf(p) + " g de proteína" : "");
     if (slot === "Creatinas" && creaOf(p)) return money(Math.round((t * 5) / creaOf(p))) + " por 5 g de creatina";
     if (slot === "Quemadores de grasa" && Number(p.tomas_dia) > 0) return money(Math.round(t * tomasDia(p))) + " al día";
+    if (slot === "Pre-entrenos" && cafOf(p)) return money(t) + " por toma · " + Math.round(cafOf(p)) + " mg de cafeína";
     return money(t) + " por toma";
   }
   function median(list) {
@@ -1986,40 +2086,53 @@
     var m = Math.floor(v.length / 2);
     return v.length % 2 ? v[m] : Math.round((v[m - 1] + v[m]) / 2);
   }
-  function stackScore(p, slot, obj, typical) {
+  /**
+   * Puntaje (menor = mejor): el costo por lo que importa en su tipo. Sin porciones toma el costo
+   * típico (mediana) de su hueco. Para un mes: lo que dura más de 10 semanas o menos de 3 cuenta
+   * más caro (los ganadores no, se acaban rápido por naturaleza).
+   */
+  function stackScore(p, slot, typical) {
     var base = stackMetric(p, slot) || typical || 1;
     var w = weeksOf(p, stk.dias);
     if (w > 10) base *= 1 + (w - 10) / 10;
     else if (w && w < 3 && slot !== "Ganadores de peso") base *= 1.3;
-    if (objOf(p).indexOf(obj) < 0) base *= 1.5;
-    var ped = Number(p.pedidos) || 0;
-    if (ped > 0) base *= 1 - Math.min(0.15, ped * 0.03);
     return base;
   }
   /** Candidatos de un hueco, del mejor al peor. mode «hoy» = solo en mano; «todo» = también bajo pedido. */
-  function stackCandidates(slot, obj, mode) {
+  function stackCandidates(slot, mode) {
     var pool = products.filter(function (p) {
-      return tipoOf(p) === slot && maxOf(p) > 0 && (hasStock(p) || (mode === "todo" && !onOrder(p))) && stackEligible(p, slot, obj);
+      return tipoOf(p) === slot && maxOf(p) > 0 && (hasStock(p) || (mode === "todo" && !onOrder(p))) && stackEligible(p, slot);
     });
     var typical = median(pool.map(function (p) { return stackMetric(p, slot); }));
-    return pool.map(function (p) { return { p: p, dato: stackDato(p, slot), score: stackScore(p, slot, obj, typical) }; }).sort(function (a, b) {
-      return a.dato - b.dato || a.score - b.score || (Number(b.p.pedidos) || 0) - (Number(a.p.pedidos) || 0) || yourPrice(a.p) - yourPrice(b.p);
+    return pool.map(function (p) { return { p: p, dato: stackDato(p, slot), score: stackScore(p, slot, typical) }; }).sort(function (a, b) {
+      return a.dato - b.dato || a.score - b.score || yourPrice(a.p) - yourPrice(b.p) || String(a.p.id).localeCompare(String(b.p.id));
     }).map(function (x) { return x.p; });
   }
-  /** Un renglón por hueco; `p` nulo = no hay nada para ese hueco en este stack. */
-  function stackItems(mode) {
-    var used = {};
-    return STACK_SLOTS[stk.obj].map(function (slot) {
-      var c = stackCandidates(slot, stk.obj, mode).filter(function (p) { return !used[p.id]; });
-      if (!c.length) return { slot: slot, p: null, alts: 0 };
-      var p = c[(stk.swap[mode + ":" + slot] || 0) % c.length]; used[p.id] = 1;
-      return { slot: slot, p: p, alts: c.length, later: !hasStock(p) };
+  /** Los huecos del objetivo por escalón; en ganancia muscular el ganador reemplaza a la proteína si le cuesta comer. */
+  function stackPlan() {
+    return (STACK_PLAN[stk.obj] || STACK_PLAN.masa).map(function (slots) {
+      return slots.map(function (s) { return s === "Proteínas" && stk.obj === "masa" && stk.gainer ? "Ganadores de peso" : s; });
     });
+  }
+  /** Un renglón por hueco de todos los escalones; `p` nulo = no hay nada para ese hueco en este stack. */
+  function stackItems(mode) {
+    var used = {}, out = [];
+    stackPlan().forEach(function (slots, i) {
+      slots.forEach(function (slot) {
+        var c = stackCandidates(slot, mode).filter(function (p) { return !used[p.id]; });
+        if (!c.length) return out.push({ esc: i + 1, slot: slot, p: null, alts: 0 });
+        var p = c[(stk.swap[mode + ":" + slot] || 0) % c.length]; used[p.id] = 1;
+        out.push({ esc: i + 1, slot: slot, p: p, alts: c.length, later: !hasStock(p) });
+      });
+    });
+    return out;
   }
   /** Lo que cuesta al mes: precio ÷ semanas que dura × 4.35. */
   function perMonth(p) { var w = weeksOf(p, stk.dias); return w ? Math.round((yourPrice(p) / w) * 4.35) : 0; }
   var moneyMonth = function (c) { return new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", minimumFractionDigits: 0, maximumFractionDigits: 0 }).format((Number(c) || 0) / 100); };
-  function stackSummary(rows) {
+  /** Resumen de los escalones que el cliente eligió llevar (stk.lvl). */
+  function stackSummary(all) {
+    var rows = all.filter(function (it) { return it.esc <= stk.lvl; });
     var items = rows.filter(function (it) { return it.p; });
     var month = items.reduce(function (s, it) { return s + perMonth(it.p); }, 0);
     return {
@@ -2031,15 +2144,20 @@
     };
   }
   var stkShown = "hoy";
-  function saveStack() { try { localStorage.setItem("nova-stack", JSON.stringify({ v: 1, obj: stk.obj, dias: stk.dias, remind: stk.remind })); } catch (e) {} }
+  function saveStack() { try { localStorage.setItem("nova-stack", JSON.stringify({ v: 2, obj: stk.obj, dias: stk.dias, remind: stk.remind, gainer: stk.gainer, lvl: stk.lvl })); } catch (e) {} }
   function openStack() { openX("stack"); renderStack(); }
+  function srcLinks(keys) {
+    return keys.map(function (k) { var s = SRC[k]; return s ? '<a href="' + s[1] + '" target="_blank" rel="noopener">' + esc(s[0]) + "</a>" : ""; }).filter(Boolean).join(" · ");
+  }
   function renderStack() {
-    var H = stackSummary(stackItems("hoy")), T = stackSummary(stackItems("todo"));
-    // Si lo mejor por toma ya está en mano, se muestra un solo stack.
+    var allH = stackItems("hoy"), allT = stackItems("todo");
+    var H = stackSummary(allH), T = stackSummary(allT);
+    // Si lo mejor ya está en mano, se muestra un solo stack.
     var same = T.items.length === H.items.length && H.items.every(function (it, i) { return T.items[i] && T.items[i].p.id === it.p.id; });
     var mode = same ? "hoy" : !H.items.length ? "todo" : stk.mode === "todo" ? "todo" : "hoy";
     var S = mode === "todo" ? T : H;
     stkShown = mode;
+    var plan = stackPlan();
     var seg = function (cls, list, cur, attr) { return '<div class="' + cls + '">' + list.map(function (o) { return '<button type="button" data-x="' + attr + '" data-v="' + o[0] + '" aria-pressed="' + (String(cur) === String(o[0])) + '">' + o[1] + "</button>"; }).join("") + "</div>"; };
     var monthText = function (X) { return X.month ? "≈ " + moneyMonth(X.month) + " al mes" + (X.noData ? " + " + plural(X.noData, "producto", "productos") + " sin dato" : "") : "Duración: falta dato"; };
     var pick = function (m, X, title, badge, note) {
@@ -2047,35 +2165,52 @@
         "<b>" + title + "</b><strong>" + (X.items.length ? money(X.total) : "—") + "</strong><small>" + (X.items.length ? esc(monthText(X)) : "Nada en mano para este objetivo") + "</small><small>" + note + "</small></button>";
     };
     var row = function (it) {
-      if (!it.p) return '<div class="stk stk-none"><span>No tenemos ' + esc(it.slot.toLowerCase()) + " en mano.</span>" + (mode === "hoy" && !same ? ' <button type="button" class="linkbtn" data-x="mode" data-v="todo">Ver en «Mejor precio»</button>' : "") + "</div>";
-      var w = weeksOf(it.p, stk.dias), pm = perMonth(it.p);
+      if (!it.p) return '<div class="stk stk-none"><span>No tenemos ' + esc(SLOT_NONE[it.slot] || it.slot.toLowerCase()) + (mode === "hoy" ? " en mano." : " en el catálogo.") + "</span>" + (mode === "hoy" && !same ? ' <button type="button" class="linkbtn" data-x="mode" data-v="todo">Ver en «Mejor precio»</button>' : "") + "</div>";
+      var w = weeksOf(it.p, stk.dias), pm = perMonth(it.p), why = stackWhy(it.p, it.slot, stk.obj);
       return '<div class="stk"><button type="button" class="vph" data-act="open" data-id="' + esc(it.p.id) + '" aria-label="Ver ' + esc(it.p.name) + '" style="border:0;padding:0">' + photo(it.p) + "</button>" +
-        '<div class="vtx">' + (it.later ? '<span class="hoy later">Bajo pedido · 1 a 5 días</span>' : '<span class="hoy">' + ICON_BOLT + (hoy() === "hoy" ? "Hoy" : "Mañana") + "</span>") + "<b>" + esc(it.p.name) + "</b><small>" +
+        '<div class="vtx">' + (it.later ? '<span class="hoy later">Bajo pedido · 1 a 5 días</span>' : '<span class="hoy">' + ICON_BOLT + (hoy() === "hoy" ? "Hoy" : "Mañana") + "</span>") +
+        '<small class="stk-slot">' + esc(SLOT_SHORT[it.slot] || it.slot) + "</small><b>" + esc(it.p.name) + "</b><small>" +
         (it.p.uso === "entreno" ? "Días de entreno" : tomasDia(it.p) > 1 ? tomasDia(it.p) + " tomas al día" : "1 toma diaria") + (w ? " · te dura " + weeksText(w) : " · duración: falta dato") + (pm ? " · ≈ " + moneyMonth(pm) + " al mes" : "") + "</small>" +
-        (stackMetricText(it.p, it.slot) ? '<small class="stk-met">' + esc(stackMetricText(it.p, it.slot)) + "</small>" : "") + "</div>" +
+        (stackMetricText(it.p, it.slot) ? '<small class="stk-met">' + esc(stackMetricText(it.p, it.slot)) + "</small>" : "") +
+        (why[0] ? '<small class="stk-why">' + esc(why[0]) + (why[1].length ? " <span>Fuente: " + srcLinks(why[1]) + "</span>" : "") + "</small>" : "") + "</div>" +
         '<div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px"><b style="font-variant-numeric:tabular-nums">' + money(yourPrice(it.p)) + "</b>" +
-        (it.alts > 1 ? '<button type="button" class="swap" data-x="swap" data-v="' + esc(it.slot) + '" aria-label="Cambiar ' + esc(it.slot.toLowerCase()) + '">' + ICON_SWAP + "</button>" : "") + "</div></div>";
+        (it.alts > 1 ? '<button type="button" class="swap" data-x="swap" data-v="' + esc(it.slot) + '" aria-label="Cambiar ' + esc((SLOT_SHORT[it.slot] || it.slot).toLowerCase()) + '">' + ICON_SWAP + "</button>" : "") + "</div></div>";
     };
+    var escHead = function (e) {
+      return '<p class="stk-esc' + (e === 3 ? " e3" : "") + '">' + ESC_TXT[e] + "</p>" +
+        (e === 1 && stk.obj === "perdida" ? '<p class="stk-note">Sin creatina: retiene agua en el músculo y la báscula puede subir hasta 1 a 2 kg, aunque no es grasa. <span>Fuente: ' + srcLinks(["aisCrea"]) + "</span></p>" : "") +
+        (e === 2 ? '<p class="stk-note">Solo pre-entrenos con la cafeína confirmada en su etiqueta o por la marca, de hasta 400 mg por toma. Si eres sensible a la cafeína, estás embarazada o tienes alguna condición de salud, consulta a tu médico antes.</p>' : "");
+    };
+    var body = [1, 2, 3].filter(function (e) { return e <= stk.lvl; }).map(function (e) {
+      return escHead(e) + S.rows.filter(function (it) { return it.esc === e; }).map(row).join("");
+    }).join("");
+    var lvlInfo = plan.map(function (slots, i) { return "<li><b>" + (i + 1) + "</b> " + esc(slots.map(function (s) { return SLOT_SHORT[s] || s; }).join(" y ")) + (i === 2 ? " · evidencia limitada" : "") + "</li>"; }).join("");
     var n = S.items.length;
+    var o = STACK_OBJ_TXT[stk.obj] || STACK_OBJ_TXT.masa;
     $("xsheetin").innerHTML = '<div class="top"><button type="button" data-x="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Catálogo</button><span class="grow"></span></div>' +
       '<div class="card"><h2 class="dsp" style="font-size:30px;margin:0 0 6px">Tu stack para un mes</h2>' +
-      '<p style="color:var(--muted);font-size:14.5px;line-height:1.5;margin:0 0 14px">Elige tu objetivo y cuántos días entrenas. Te armamos lo básico y te decimos cuánto te dura y cuánto te cuesta al mes.</p>' +
-      '<p class="sec" style="margin:0 0 8px">1 · Tu objetivo</p>' + seg("seg3", [["fuerza", "Fuerza"], ["masa", "Masa"], ["definicion", "Definición"]], stk.obj, "obj") +
-      '<p class="sec" style="margin:14px 0 8px">2 · Días que entrenas</p>' + seg("seg4", [[3, "3"], [4, "4"], [5, "5"], [6, "6"]], stk.dias, "dias") + "</div>" +
-      '<div class="card"><p class="sec" style="margin:0 0 8px">3 · Tu stack</p>' +
+      '<p style="color:var(--muted);font-size:14.5px;line-height:1.5;margin:0 0 14px">Por escalones y con evidencia: empieza por la base y sube si quieres. Cada producto dice por qué va y de dónde sale.</p>' +
+      '<p class="sec" style="margin:0 0 8px">1 · Tu objetivo</p>' + seg("segobj", STACK_OBJ.map(function (k) { return [k, STACK_OBJ_TXT[k][0]]; }), stk.obj, "obj") +
+      '<p class="stk-def">' + esc(o[1]) + "</p>" +
+      (stk.obj === "masa" ? '<p class="sec" style="margin:14px 0 8px">¿Te cuesta comer lo suficiente para subir de peso?</p>' + seg("seg2", [["no", "No"], ["si", "Sí, me cuesta"]], stk.gainer ? "si" : "no", "gainer") +
+        '<p class="stk-def">' + (stk.gainer ? "Va un ganador en lugar de la proteína: no necesitas los dos." : "Va proteína. Si te cuesta comer, un ganador la reemplaza (nunca los dos).") + "</p>" : "") +
+      '<p class="sec" style="margin:14px 0 8px">2 · Días que entrenas</p>' + seg("seg4", [[3, "3"], [4, "4"], [5, "5"], [6, "6"]], stk.dias, "dias") +
+      '<p class="sec" style="margin:14px 0 8px">3 · ¿Hasta qué escalón?</p>' + seg("seg3", [[1, "Solo el 1"], [2, "1 y 2"], [3, "Los 3"]], stk.lvl, "lvl") +
+      '<ol class="stk-lvls">' + lvlInfo + "</ol></div>" +
+      '<div class="card"><p class="sec" style="margin:0 0 8px">4 · Tu stack</p>' +
       (!H.items.length && !T.items.length ? '<p style="color:var(--muted)">Ahora no tenemos productos para este objetivo. Escríbenos por WhatsApp y te armamos uno.</p>' :
         (same ? '<p class="stk-same">' + ICON_BOLT + "Lo más conveniente ya está en mano: te llega " + hoy() + ".</p>" :
           '<div class="stkpick" role="group" aria-label="Elige tu stack">' +
             pick("hoy", H, "Te llega " + hoy(), '<span class="hoy">' + ICON_BOLT + (hoy() === "hoy" ? "Hoy" : "Mañana") + "</span>", "Solo lo que está en mano") +
             pick("todo", T, "Mejor precio", '<span class="hoy later">1 a 5 días</span>', "Todo el catálogo · por paquetería") + "</div>") +
-        S.rows.map(row).join("")) + "</div>" +
+        body) + "</div>" +
       (n ? '<div class="card"><div class="row" style="padding-top:0"><span>Total a pagar</span><b style="font-size:22px">' + money(S.total) + "</b></div>" +
         (S.month ? '<div class="row"><span>Te cuesta al mes</span><b>' + esc(monthText(S)) + "</b></div>" : "") +
         (S.first ? '<div class="row"><span>Lo primero que se acaba</span><b>' + esc(S.first.p.name.split(" ").slice(0, 3).join(" ")) + ", en " + weeksText(weeksOf(S.first.p, stk.dias)) + "</b></div>" : "") +
         (S.later ? '<p class="pt" style="margin-top:8px;line-height:1.45">Lleva productos bajo pedido: llegan en 1 a 5 días hábiles y todo tu pedido se envía por paquetería.</p>' : "") +
         '<label class="remind" style="margin-top:10px"><input type="checkbox" id="stk-remind"' + (stk.remind ? " checked" : "") + '><span><b>Avísame antes de que se acabe</b><span>Al terminar tu pedido te pedimos tu correo y te escribimos 5 días antes, con tu pedido listo para repetir. Lo apagas cuando quieras.</span></span></label>' +
         '<button type="button" class="cta full" data-x="addall" style="margin-top:12px">Agregar ' + (n === 1 ? "al pedido" : "los " + n) + (S.later ? " · llega en 1 a 5 días" : hoy() === "hoy" ? " · te llega hoy" : " · te llega mañana") + "</button></div>" : "") +
-      '<p class="legal">Sugerencias generales, no son consejo médico. Si tienes alguna condición de salud, consulta a tu médico.</p>';
+      '<p class="legal">Cómo lo armamos: en cada hueco va el más barato por lo que importa en su tipo (25 g de proteína, 5 g de creatina, toma o día) y que te dure de 3 a 10 semanas; con ⇄ ves otras opciones. Sugerencias generales con base en estudios, no son consejo médico. Si tienes alguna condición de salud, consulta a tu médico.</p>';
     if ($("stk-remind")) $("stk-remind").onchange = function () { stk.remind = this.checked; saveStack(); };
   }
   $("xsheet").addEventListener("click", function (e) {
@@ -2084,13 +2219,15 @@
     if (x === "close") return back();
     if (x === "more") { back(); toast("Abre otro producto y toca «Comparar»", ""); return; }
     if (x === "drop") { var i = cmp.indexOf(b.getAttribute("data-id")); if (i >= 0) cmp.splice(i, 1); renderCmpFab(); return renderCompare(); }
-    if (x === "obj") { stk.obj = v; stk.swap = {}; saveStack(); return renderStack(); }
+    if (x === "obj") { if (STACK_OBJ.indexOf(v) >= 0) stk.obj = v; stk.swap = {}; saveStack(); return renderStack(); }
+    if (x === "gainer") { stk.gainer = v === "si"; stk.swap = {}; saveStack(); return renderStack(); }
     if (x === "dias") { stk.dias = Number(v) || 4; saveStack(); return renderStack(); }
+    if (x === "lvl") { stk.lvl = Math.min(3, Math.max(1, Number(v) || 2)); saveStack(); return renderStack(); }
     if (x === "mode") { stk.mode = v === "todo" ? "todo" : "hoy"; return renderStack(); }
     if (x === "swap") { var k = stkShown + ":" + v; stk.swap[k] = (stk.swap[k] || 0) + 1; return renderStack(); }
     if (x === "addall") {
-      // Lo que se ve en pantalla: «Te llega hoy» o «Mejor precio» (con lo bajo pedido, si lo trae).
-      var its = stackItems(stkShown).filter(function (it) { return it.p; }), flav = "";
+      // Lo que se ve en pantalla: «Te llega hoy» o «Mejor precio», solo los escalones elegidos.
+      var its = stackSummary(stackItems(stkShown)).items, flav = "";
       its.forEach(function (it) { if (!cart[it.p.id]) { cart[it.p.id] = 1; if (needsFlavor(it.p)) flav = it.p.id; } });
       save(); renderBar();
       back();

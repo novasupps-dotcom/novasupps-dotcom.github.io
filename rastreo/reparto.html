@@ -7,6 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://yqosgsrqffiyrwpgqxag.supabase.co https://tiles.openfreemap.org; connect-src https://yqosgsrqffiyrwpgqxag.supabase.co https://tiles.openfreemap.org; worker-src blob:; child-src blob:; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#0F0F12">
+<script src="../tema.js"></script>
 <title>Reparto · GGG Nova Supps</title>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" integrity="sha384-MinO0mNliZ3vwppuPOUnGa+iq619pfMhLVUXfC4LHwSCvF9H+6P/KO4Q7qBOYV5V" crossorigin="anonymous">
 <style>
@@ -65,11 +66,21 @@
   /* Botones y campos con la letra de la página (los botones no la heredan solos) y la medida de la portada. */
   button, input { font-family: inherit; }
   .btn { min-height: 54px; border-radius: 14px; font-size: 16px; font-weight: 800; }
+  /* 2.19.7 · Modo claro de 7:00 a 18:59 (tema.js pone html[data-theme] con la hora del teléfono).
+     Mismos botones, bordes y letras: solo cambian los colores. El mapa no cambia. */
+  .logo-l { display: none; }
+  html[data-theme="light"] .logo-l { display: block; }
+  html[data-theme="light"] .logo-d { display: none; }
+  html[data-theme="light"] { color-scheme: light; --bg: #F5F2EA; --paper: #FFFFFF; --ink: #18181A; --muted: #5E5850; --line: #E4DED2; --line2: #D3CBBB; --red: #D9252F; --redText: #B3141D; --green: #1F7A3D; --gold: #8A6100; --violet: #D9252F; --amber: #8A6100; }
+  html[data-theme="light"] .tag, html[data-theme="light"] .btn.green { background: #F2C14E; }
+  html[data-theme="light"] input::placeholder, html[data-theme="light"] .foot { color: #6E6858; }
+  html[data-theme="light"] .note { background: #FFF6DA; box-shadow: inset 0 0 0 1px #EBD38A; }
+  html[data-theme="light"] .ok { background: #E7F5EC; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header><img src="../logo-oscuro.webp" alt="GGG · Nova Supps" width="107" height="44"><span class="tag">REPARTO</span></header>
+  <header><img class="logo-d" src="../logo-oscuro.webp" alt="GGG · Nova Supps" width="107" height="44"><img class="logo-l" src="logo.png" alt="GGG · Nova Supps" width="105" height="44"><span class="tag">REPARTO</span></header>
   <div id="app"><div class="card"><p class="muted">Cargando…</p></div></div>
   <p class="foot">Mantén esta página abierta durante el reparto. Tu ubicación solo se comparte con el cliente de este pedido.</p>
 </div>
