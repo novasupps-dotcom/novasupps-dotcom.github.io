@@ -2038,9 +2038,13 @@
   var SAMPLE_RE = /muestra|sample|\b1\s*(servicio|serving|stick|pack|sobre|scoop)s?\b/i;
   var PRE_PARTIAL_RE = /beta.?alan|citrul|glycerol|glicerol|aquedus|hydration|hidrataci|\bcrea\b|crea-?\d|bcaa|amino|\bstick/i;
   var BURN_OK_RE = /carnitin|carnigen|\bcla\b/i, BURN_NO_RE = /acetyl|acetil|cromo|chrom/i;
+  // 2.19.7 · Fuera del stack por decisión del dueño (se sigue vendiendo en el catálogo): NitroTest
+  // lleva yohimbe y la marca lo indica solo para hombres.
+  var STACK_FUERA_RE = /nitro-?test/i;
   function stackEligible(p, slot) {
     var n = porcionesOf(p), name = String(p.name || "");
     if ((n && n < 5) || SAMPLE_RE.test(name)) return false;
+    if (STACK_FUERA_RE.test(String(p.id || "") + " " + name)) return false;
     if (slot === "Pre-entrenos") { var c = cafOf(p); return !PRE_PARTIAL_RE.test(name) && c != null && c > 0 && c <= 400; }
     if (slot === "Aminoácidos y recuperación") return /bcaa|\beaa/i.test(String(p.segment || "") + " " + name);
     if (slot === "Quemadores de grasa") return BURN_OK_RE.test(name) && !BURN_NO_RE.test(name);
