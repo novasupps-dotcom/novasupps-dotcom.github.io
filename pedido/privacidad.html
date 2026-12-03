@@ -6,6 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; img-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#0F0F12">
+<script src="../tema.js"></script>
 <title>Aviso de privacidad · GGG Nova Supps</title>
 <meta name="description" content="Cómo usamos y protegemos los datos que nos das al hacer un pedido en GGG · Nova Supps.">
 <style>
@@ -37,11 +38,18 @@
   h2 { color: #F2C14E; font-weight: 800; }
   a { color: #F2C14E; }
   :focus-visible { outline: 2px solid #F2C14E; outline-offset: 3px; }
+  /* 2.19.7 · Modo claro de 7:00 a 18:59 (tema.js pone html[data-theme] con la hora del teléfono). Solo cambian los colores. */
+  .logo-l { display: none; }
+  html[data-theme="light"] .logo-l { display: block; }
+  html[data-theme="light"] .logo-d { display: none; }
+  html[data-theme="light"] { color-scheme: light; --bg: #F5F2EA; --paper: #FFFFFF; --ink: #18181A; --muted: #5E5850; --faint: #6E6858; --line: #E4DED2; --red: #D9252F; }
+  html[data-theme="light"] h2, html[data-theme="light"] a { color: #8A6100; }
+  html[data-theme="light"] :focus-visible { outline-color: #8A6100; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header><img src="../logo-oscuro.webp" alt="GGG · Nova Supps" width="107" height="44"></header>
+  <header><img class="logo-d" src="../logo-oscuro.webp" alt="GGG · Nova Supps" width="107" height="44"><img class="logo-l" src="logo.png" alt="GGG · Nova Supps" width="105" height="44"></header>
 
   <div class="card">
     <h1>Aviso de privacidad</h1>
