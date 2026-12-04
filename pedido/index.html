@@ -1131,7 +1131,7 @@
     var n = { base: 0, crea: 0 }, pres = [];
     ls.forEach(function (l) { var k = promoKind(l.p); if (k === "pre") pres.push(l); else if (k) n[k] += l.qty; });
     var left = Math.min(n.base, n.crea);
-    pres.sort(function (a, b) { return Number(b.p.price) - Number(a.p.price) || String(a.p.id).localeCompare(String(b.p.id)); }).forEach(function (l) {
+    pres.sort(function (a, b) { var ia = String(a.p.id), ib = String(b.p.id); return Number(b.p.price) - Number(a.p.price) || (ia < ib ? -1 : ia > ib ? 1 : 0); }).forEach(function (l) {
       var off = promoOff(l.p), k = Math.min(l.qty, left);
       if (k <= 0 || !off) return;
       left -= k; out.units.push({ p: l.p, qty: k, off: off }); out.amount += k * off;
