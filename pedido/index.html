@@ -723,6 +723,7 @@
   </main>
   <p class="foot">GGG · Nova Supps · Pedidos en línea · <a href="privacidad.html" target="_blank" rel="noopener">Aviso de privacidad</a></p>
   <p class="foot legal">Los suplementos alimenticios no son medicamentos. El consumo de este producto es responsabilidad de quien lo recomienda y de quien lo usa.</p>
+  <p class="foot legal">Los datos de los productos son de referencia (vale lo que diga su etiqueta). Las comparaciones y sugerencias son informativas: no son consejo médico ni nutricional y no garantizan resultados.</p>
 </div>
 <div class="bar" id="bar"><div class="in"><div class="sum"><b id="bartotal">$0.00</b><span id="barinfo">0 piezas</span></div><button class="cta" id="review" type="button">Revisar pedido</button></div></div>
 <div class="sheet" id="sheet"><div class="wrap" id="sheetin"></div></div>
@@ -1856,7 +1857,9 @@
     if (howto) html += '<div class="card howto"><h3>Cómo se toma</h3><p>' + esc(howto) + '</p><small>Sigue siempre las indicaciones de la etiqueta del producto.</small></div>';
     html += nutritionHtml(p) + goesWithHtml(p);
     if (wa) html += '<a class="ask" href="' + esc(wa) + '" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.6A8.4 8.4 0 1 1 21 11.5z"/></svg>¿Dudas con este producto? Pregúntanos</a>';
-    html += '<p class="legal">Los suplementos alimenticios no son medicamentos. El consumo de este producto es responsabilidad de quien lo recomienda y de quien lo usa.</p>';
+    // 2.19.10 · Leyenda que pidió el dueño: los datos son de referencia (vale la etiqueta) y la leyenda sanitaria con su redacción.
+    html += '<p class="legal datos-ref">' + datosRef() + "</p>" +
+      '<p class="legal">Este producto no es un medicamento. El consumo de este producto es responsabilidad de quien lo recomienda y de quien lo usa.</p>';
     var canAdd = max > 0;
     html += '<div class="dfoot"><button class="cta full" type="button" id="dok"' + (!n && !canAdd ? " disabled" : "") + ">" +
       (n ? "Listo · " + plural(n, "pieza", "piezas") + " · " + money(yourPrice(p) * n) : canAdd ? "Agregar al pedido · " + money(yourPrice(p)) : "Agotado") + "</button></div>";
@@ -1931,6 +1934,10 @@
     else if (p.toma) cells.push([String(p.toma), "por toma"]);
     if (w) cells.push([w < 1.5 ? Math.max(1, Math.round(w * 7)) + " d" : "~" + Math.round(w) + " sem", p.uso === "entreno" ? "entrenando " + (stk.dias || 4) + " días" : "a 1 toma diaria"]);
     return '<div class="stats">' + cells.map(function (c) { return "<div><b>" + esc(c[0]) + "</b><span>" + esc(c[1]) + "</span></div>"; }).join("") + "</div>";
+  }
+  /** 2.19.10 · Leyenda que pidió el dueño (riesgo legal): los datos de la ficha son de referencia y vale la etiqueta. */
+  function datosRef() {
+    return "Datos de referencia: las tomas, la proteína, las calorías y la cafeína salen de la etiqueta, la marca o tiendas, y pueden cambiar por sabor, presentación o lote. El precio por toma y cuánto te dura son cálculos con esos datos. Vale lo que diga la etiqueta de tu producto.";
   }
   function nutritionHtml(p) {
     var nu = p && p.nutricion && typeof p.nutricion === "object" ? p.nutricion : null;
@@ -2046,7 +2053,9 @@
       '<div class="card"><h2 class="dsp" style="font-size:28px;margin:0 0 6px">El bote barato no siempre es la toma barata</h2>' +
       '<p style="color:var(--muted);font-size:14.5px;line-height:1.5;margin:0 0 6px">Lo que pagas por cada toma y lo que te da. Lo marcado es lo mejor de cada fila.</p>' +
       '<div class="cmp" style="--n:' + n + '">' + hd + body + acts + "</div>" +
-      '<p class="pt" style="margin-top:8px">«Rinde más»: el más barato por ' + (allDato ? spec : "toma") + ", aunque el bote cueste más.</p></div>" +
+      '<p class="pt" style="margin-top:8px">«Rinde más»: el más barato por ' + (allDato ? spec : "toma") + ", aunque el bote cueste más.</p>" +
+      // 2.19.10 · Comparación informativa con datos de referencia.
+      '<p class="legal datos-ref" style="margin:8px 0 0">Comparación informativa con datos de referencia de la etiqueta, la marca o tiendas; pueden cambiar por sabor, presentación o lote. Vale lo que diga la etiqueta de cada producto.</p></div>' +
       (n < 3 ? '<button type="button" class="ghost" data-x="more">Agregar otro producto</button>' : "");
   }
 
@@ -2411,7 +2420,7 @@
           : '<p class="pt">Agrega al menos un producto.</p>') + "</div>" : "") +
       '<p class="legal">En cada lugar va primero lo que más rinde por lo que importa en su tipo (25 g de proteína, 5 g de creatina o una toma).</p>' +
       // 2.19.9 · Leyenda que pidió el dueño.
-      '<p class="legal stk-leyenda">Sugerencias generales con base en estudios publicados; no son consejo médico ni nutricional. Los suplementos no son medicamentos. Su uso es responsabilidad de quien los consume: consulta a tu médico y a tu nutriólogo antes de tomarlos, sobre todo si estás embarazada o lactando, tomas medicamentos o tienes alguna condición de salud. Nova Supps no se hace responsable por el uso indebido de los suplementos.</p>';
+      '<p class="legal stk-leyenda">Sugerencias generales con base en estudios publicados; no son consejo médico ni nutricional y no garantizan resultados: cada persona responde distinto. Los datos de cada producto son de referencia y vale lo que diga su etiqueta. Los suplementos no son medicamentos. Su uso es responsabilidad de quien los consume: consulta a tu médico y a tu nutriólogo antes de tomarlos, sobre todo si estás embarazada o lactando, tomas medicamentos o tienes alguna condición de salud. Nova Supps no se hace responsable por el uso indebido de los suplementos.</p>';
     if ($("stk-remind")) $("stk-remind").onchange = function () { stk.remind = this.checked; saveStack(); };
     if ($("stk-dias")) $("stk-dias").onchange = function () { stk.dias = [3, 4, 5, 6].indexOf(Number(this.value)) >= 0 ? Number(this.value) : 4; saveStack(); renderStack(); };
   }
@@ -2706,7 +2715,8 @@
       '<div class="card terms"><h3 class="tt">Términos del pedido</h3><ul class="tsum">' +
       "<li>Entrega local: solo con productos de entrega inmediata, en menos de 24 h y sin costo. Productos sobre pedido: solo por paquetería, 3 a 5 días hábiles después de tu pago.</li>" +
       "<li>Revisa tu pedido al recibirlo: faltantes o daños, avísanos en 48 h con foto.</li>" +
-      "<li>No aceptamos devoluciones de productos abiertos o sin sello.</li></ul>" +
+      "<li>No aceptamos devoluciones de productos abiertos o sin sello.</li>" +
+      "<li>Los datos de los productos son de referencia (vale lo que diga su etiqueta) y las sugerencias no son consejo médico ni nutricional.</li></ul>" +
       '<details class="more"><summary>Ver términos completos</summary>' + termsHtml() + "</details></div>" +
       '<label class="accept"><input type="checkbox" id="termsAccept" required><span>Acepto los términos y el <a href="privacidad.html" target="_blank" rel="noopener">aviso de privacidad</a></span></label>' +
       '<div id="err"></div><button class="cta full" type="button" id="send">Enviar pedido</button><p class="waitnote" id="send-why" aria-live="polite"></p>';
@@ -2788,6 +2798,7 @@
       li("Recepción, cambios y devoluciones.", "Revisa tu pedido al recibirlo. Faltantes, productos dañados o equivocados se reportan por WhatsApp dentro de las 48 horas siguientes, con foto; se cambian sin costo. No aceptamos devoluciones de productos abiertos o sin sello.") +
       li("Facturación.", "Si necesitas factura, indícalo en Comentarios con tus datos fiscales; se emite con la fecha del pago.") +
       li("Suplementos alimenticios.", "Los suplementos alimenticios no son medicamentos. El consumo de este producto es responsabilidad de quien lo recomienda y de quien lo usa. Vendemos productos originales, sellados y con su etiqueta de fábrica.") +
+      li("Información y sugerencias.", "Los datos de cada producto (tomas, proteína, calorías, cafeína, tabla nutrimental, precio por toma y cuánto te dura) son de referencia: salen de la etiqueta, de la marca o de tiendas, y pueden cambiar por sabor, presentación o lote. Vale lo que diga la etiqueta del producto que recibes. El comparador y «Arma tu stack» son sugerencias generales con base en estudios publicados: no son consejo médico ni nutricional, no sustituyen la consulta con tu médico o nutriólogo y no garantizan resultados. Si estás embarazada o lactando, tomas medicamentos o tienes alguna condición de salud, consulta antes de tomar cualquier suplemento, y sigue siempre el modo de uso de la etiqueta.") +
       li("Datos personales.", 'Usamos tus datos solo para atender y entregar tu pedido. Consulta el <a href="privacidad.html" target="_blank" rel="noopener">Aviso de privacidad</a>.') +
       "</ol>";
   }
