@@ -240,7 +240,7 @@
   .row { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; font-size: 15px; }
   .row span:first-child { color: var(--muted); }
   .row b { font-variant-numeric: tabular-nums; text-align: right; }
-  .row.off b { color: var(--green); }
+  .row.off b { color: var(--green); white-space: nowrap; }
   .total { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 10px; font-size: 18px; }
   .total b { font-family: var(--display); font-size: 24px; font-weight: 800; }
   .note { border-radius: 14px; padding: 10px 12px; font-size: 14px; margin-top: 10px; }
@@ -633,6 +633,13 @@
   .segobj button, .seg2 button { min-height: 48px; padding: 0 10px; border-radius: 14px; border: 1px solid var(--line2); background: var(--paper); color: var(--ink); font-weight: 700; font-size: 15px; }
   .segobj button[aria-pressed="true"], .seg2 button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--onInk); }
   .stk-def { color: var(--muted); font-size: 13.5px; line-height: 1.45; margin: 8px 2px 0; }
+  /* 2.19.9 · «¿Cómo lo armas?» en 3, precio stack del pre-entreno y la leyenda. */
+  .seglvl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .seglvl button { min-height: 48px; padding: 0 6px; border-radius: 14px; border: 1px solid var(--line2); background: var(--paper); color: var(--ink); font-weight: 700; font-size: 14.5px; }
+  .seglvl button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--onInk); }
+  .stk-promo { display: block; color: var(--green) !important; font-weight: 700; font-size: 12.5px; line-height: 1.4; margin-top: 2px; }
+  .stk-side s { font-size: 12px; color: var(--faint); font-variant-numeric: tabular-nums; margin-top: -6px; }
+  .stk-leyenda { margin-top: 6px; }
   .stk-esc { font-family: var(--display); font-weight: 800; text-transform: uppercase; font-size: 14px; letter-spacing: .02em; line-height: 1.2; color: var(--gold); margin: 16px 0 0; }
   .stk-esc.e3 { color: var(--muted); }
   .stk-note { color: var(--muted); font-size: 12.5px; line-height: 1.45; margin: 4px 0 0; }
@@ -1098,8 +1105,41 @@
   function lines() {
     return Object.keys(cart).filter(function (id) { return cart[id] > 0 && byId[id]; }).map(function (id) { return { p: byId[id], qty: cart[id] }; });
   }
-  function totals() {
-    var ls = lines();
+  /**
+   * 2.19.9 · Precio stack (solo enlace general): si el pedido lleva proteína (o ganador), creatina y
+   * pre-entreno, cada pre-entreno que se arma con una proteína y una creatina lleva 15 % menos, sin bajar
+   * de su precio mínimo (primero los más caros). La app hace la misma cuenta con la etiqueta
+   * [promo:stack~id~piezas~centavos] de las notas. No se acumula con nivel ni volumen: se aplica el mayor.
+   * Solo productos del catálogo de Supabase (la app necesita su id) y pre-entrenos completos: los ingredientes
+   * sueltos que el catálogo agrupa con ellos (beta-alanina, citrulina…) no cuentan como pre-entreno.
+   */
+  var STACK_PROMO_BPS = 1500;
+  function promoKind(p) {
+    if (!p || !p._remote || SAMPLE_RE.test(String(p.name || ""))) return "";
+    var t = tipoOf(p);
+    // Ingredientes sueltos que el catálogo agrupa con los pre-entrenos (beta-alanina, citrulina…) no son «el pre-entreno».
+    return t === "Proteínas" || t === "Ganadores de peso" ? "base" : t === "Creatinas" ? "crea" : t === "Pre-entrenos" && !PRE_PARTIAL_RE.test(String(p.name || "")) ? "pre" : "";
+  }
+  /** Lo que baja una pieza (centavos): 15 % de su precio, sin pasar de su precio mínimo. */
+  function promoOff(p) {
+    var price = Math.round(Number(p && p.price) || 0), off = Math.round((price * STACK_PROMO_BPS) / 10000);
+    return link().general && promoKind(p) === "pre" ? Math.max(0, Math.min(off, price - floorOf(p))) : 0;
+  }
+  function stackPromo(ls) {
+    var out = { amount: 0, units: [] };
+    if (!link().general) return out;
+    var n = { base: 0, crea: 0 }, pres = [];
+    ls.forEach(function (l) { var k = promoKind(l.p); if (k === "pre") pres.push(l); else if (k) n[k] += l.qty; });
+    var left = Math.min(n.base, n.crea);
+    pres.sort(function (a, b) { return Number(b.p.price) - Number(a.p.price) || String(a.p.id).localeCompare(String(b.p.id)); }).forEach(function (l) {
+      var off = promoOff(l.p), k = Math.min(l.qty, left);
+      if (k <= 0 || !off) return;
+      left -= k; out.units.push({ p: l.p, qty: k, off: off }); out.amount += k * off;
+    });
+    return out;
+  }
+  /** Cotización de productos (nivel, volumen y piso; o precio stack si da más). La usan el pedido y el stack. */
+  function priceQuote(ls) {
     var subtotal = ls.reduce(function (s, l) { return s + Number(l.p.price) * l.qty; }, 0);
     var q = quote(subtotal);
     // 2.17 · Piso de utilidad: los descuentos no bajan el total de la suma de precios mínimos.
@@ -1111,7 +1151,15 @@
       q.volumeDiscount -= cut; over -= cut; q.tierDiscount -= Math.min(over, q.tierDiscount);
       q.total = Math.max(0, q.subtotal - q.tierDiscount - q.volumeDiscount); q.floorLimited = true;
     }
+    var pr = stackPromo(ls);
+    if (pr.amount > 0 && subtotal - pr.amount < q.total)
+      q = { subtotal: subtotal, tierBps: 0, tierDiscount: 0, volumeBps: 0, volumeDiscount: 0, total: subtotal - pr.amount, next: q.next, promo: pr };
     q.productsTotal = q.total;
+    return q;
+  }
+  function totals() {
+    var ls = lines();
+    var q = priceQuote(ls), subtotal = q.subtotal;
     var free = subtotal > 0 && subtotal >= envioGratis();
     // 2.17.4 · Con envío gratis solo hay una opción («Tu envío es gratis»): ya no se elige local o paquetería.
     var zSel = contact && contact.zone;
@@ -1847,7 +1895,13 @@
   function creaOf(p) { var g = Number(p && p.creatina_g); return g > 0 ? g : 0; }
   function tomasDia(p) { var d = Number(p && p.tomas_dia); return d > 0 ? d : 1; }
   function kcalOf(p) { var k = Number(p && p.nutricion && p.nutricion.kcal); return k > 0 ? k : 0; }
-  function weeksOf(p, dias) { var n = porcionesOf(p); if (!n) return 0; var perWeek = (p.uso === "entreno" ? Math.max(1, dias || 4) : 7) * tomasDia(p); return n / perWeek; }
+  function weeksOf(p, dias) {
+    var n = porcionesOf(p); if (!n) return 0;
+    // 2.19.9 · Beta-alanina: diario (no solo al entrenar) y las tomas que llegan a 4 g, la dosis mínima de la ISSN.
+    var ba = /beta.?alan/i.test(String(p.name || "")) ? baOf(p) : 0;
+    if (ba) return n / (7 * Math.ceil(4 / ba));
+    var perWeek = (p.uso === "entreno" ? Math.max(1, dias || 4) : 7) * tomasDia(p); return n / perWeek;
+  }
   function weeksText(w) { if (!w) return ""; if (w < 1.5) return Math.max(1, Math.round(w * 7)) + " días"; return "unas " + Math.round(w) + " semanas"; }
   /** Minutos del día en el centro de México (la hora del negocio, no la del teléfono del cliente). */
   function mxNow() {
@@ -2010,6 +2064,15 @@
    * 2.19.8 · Compacto: la base sale armada; el pre-entreno y el opcional se suman con «+ Agregar».
    * «Cambiar» abre la lista de su tipo (primero lo que más rinde) y deja quitarlo. La razón y la
    * fuente se abren con «¿Por qué?». El total y «Agregar» solo cuentan lo que el cliente lleva.
+   * 2.19.9 · Con base científica por objetivo:
+   *   - «¿Cómo lo armas?»: Básico (la base), Rendimiento (+ escalón 2) o Completo (+ escalón 3);
+   *     cualquier renglón se sigue agregando, cambiando o quitando.
+   *   - Escalón 3 con varios opcionales: caseína antes de dormir (ganancia muscular y fuerza; ISSN
+   *     2017) y beta-alanina (definición; ISSN 2015). En pérdida de peso la creatina pasa a «si
+   *     haces pesas» (escalón 2). BCAA/EAA, CLA, ProLean (lleva colágeno) y Psychopath (lleva
+   *     yohimbina) se quedan por decisión del dueño, con su aviso en «¿Por qué?» y la leyenda.
+   *   - Precio stack: con proteína (o ganador) y creatina en el pedido, el pre-entreno lleva 15 %
+   *     menos (stackPromo), sin bajar de su precio mínimo. Solo en el enlace general.
    */
   var STACK_OBJ = ["masa", "fuerza", "recomp", "definicion", "perdida"];
   var STACK_OBJ_TXT = {
@@ -2020,14 +2083,21 @@
     perdida: ["Pérdida de peso", "Bajar de peso comiendo menos de lo que gastas."]
   };
   var STACK_PLAN = {
-    masa: [["Proteínas", "Creatinas"], ["Pre-entrenos"], ["Aminoácidos y recuperación"]],
-    fuerza: [["Creatinas", "Proteínas"], ["Pre-entrenos"], ["Aminoácidos y recuperación"]],
+    masa: [["Proteínas", "Creatinas"], ["Pre-entrenos"], ["Caseína", "Aminoácidos y recuperación"]],
+    fuerza: [["Creatinas", "Proteínas"], ["Pre-entrenos"], ["Caseína", "Aminoácidos y recuperación"]],
     recomp: [["Proteínas", "Creatinas"], ["Pre-entrenos"], ["Quemadores de grasa"]],
-    definicion: [["Proteínas", "Creatinas"], ["Pre-entrenos"], ["Quemadores de grasa"]],
-    perdida: [["Proteínas"], ["Pre-entrenos"], ["Quemadores de grasa"]]
+    definicion: [["Proteínas", "Creatinas"], ["Pre-entrenos"], ["Beta-alanina", "Quemadores de grasa"]],
+    perdida: [["Proteínas"], ["Pre-entrenos", "Creatinas"], ["Quemadores de grasa"]]
   };
-  var SLOT_SHORT = { "Proteínas": "proteína", "Ganadores de peso": "ganador", "Creatinas": "creatina", "Pre-entrenos": "pre-entreno con cafeína", "Aminoácidos y recuperación": "BCAA o EAA", "Quemadores de grasa": "L-carnitina o CLA" };
-  var SLOT_NONE = { "Proteínas": "proteína", "Ganadores de peso": "ganadores", "Creatinas": "creatina", "Pre-entrenos": "pre-entrenos con la cafeína confirmada", "Aminoácidos y recuperación": "BCAA ni EAA", "Quemadores de grasa": "L-carnitina ni CLA" };
+  var SLOT_SHORT = { "Proteínas": "proteína", "Ganadores de peso": "ganador", "Creatinas": "creatina", "Pre-entrenos": "pre-entreno con cafeína", "Aminoácidos y recuperación": "BCAA o EAA", "Quemadores de grasa": "L-carnitina o CLA", "Caseína": "caseína para la noche", "Beta-alanina": "beta-alanina" };
+  var SLOT_NONE = { "Proteínas": "proteína", "Ganadores de peso": "ganadores", "Creatinas": "creatina", "Pre-entrenos": "pre-entrenos con la cafeína confirmada", "Aminoácidos y recuperación": "BCAA ni EAA", "Quemadores de grasa": "L-carnitina ni CLA", "Caseína": "caseína", "Beta-alanina": "beta-alanina" };
+  /** 2.19.9 · Los únicos con evidencia limitada (grupo C de la AIS o efecto pequeño): llevan la etiqueta. */
+  var SLOT_LIMITED = { "Aminoácidos y recuperación": 1, "Quemadores de grasa": 1 };
+  /** 2.19.9 · Huecos que no son un tipo del catálogo: se buscan por nombre o subcategoría. */
+  var isCasein = function (p) { return tipoOf(p) === "Proteínas" && /casein|micellar|micelar/.test(fold((p.segment || "") + " " + (p.name || ""))); };
+  var isBeta = function (p) { return /beta.?alan/.test(fold(p.name || "")); };
+  /** Gramos de beta-alanina por toma, solo si la ficha los dice («2 g de beta-alanina», «2.1 g (2 g de beta-alanina)»). */
+  function baOf(p) { var m = /([\d.]+)\s*g de beta.?alanina/i.exec(String(p && p.toma || "")); var g = m ? Number(m[1]) : 0; return g > 0 && g <= 10 ? g : 0; }
   /** Fuentes (estudios y guías) de cada recomendación. */
   var SRC = {
     morton: ["Morton 2018, 49 estudios", "https://pubmed.ncbi.nlm.nih.gov/28698222/"],
@@ -2041,7 +2111,13 @@
     wolfe: ["Wolfe 2017", "https://jissn.biomedcentral.com/articles/10.1186/s12970-017-0184-9"],
     aisC: ["AIS, grupo C", "https://www.ais.gov.au/__data/assets/pdf_file/0006/1082517/AIS-Supplement-Framework-ABCD-System_v5.pdf"],
     carn: ["Meta-análisis 2016, carnitina", "https://pubmed.ncbi.nlm.nih.gov/27335245/"],
-    cla: ["Onakpoya 2012, CLA", "https://pubmed.ncbi.nlm.nih.gov/21990002/"]
+    cla: ["Onakpoya 2012, CLA", "https://pubmed.ncbi.nlm.nih.gov/21990002/"],
+    helms: ["Helms 2014, proteína en déficit", "https://pubmed.ncbi.nlm.nih.gov/24092765/"],
+    issnDiet: ["ISSN 2017, dietas", "https://pubmed.ncbi.nlm.nih.gov/28630601/"],
+    issnBA: ["ISSN 2015, beta-alanina", "https://jissn.biomedcentral.com/articles/10.1186/s12970-015-0090-y"],
+    creaFat: ["Meta-análisis 2023, creatina y grasa", "https://pmc.ncbi.nlm.nih.gov/articles/PMC10609732/"],
+    colag: ["AJCN 2020, colágeno vs suero", "https://pubmed.ncbi.nlm.nih.gov/31919527/"],
+    yohim: ["NCCIH, yohimbe", "https://www.nccih.nih.gov/health/yohimbe"]
   };
   function cafOf(p) { var v = p ? p.cafeina_mg : null; return v == null || v === "" || !isFinite(Number(v)) ? null : Number(v); }
   /** 2.19.8 · Recomposición, definición y pérdida de peso cuidan las calorías: ahí la proteína se ordena primero por kcal por 25 g de proteína. */
@@ -2054,13 +2130,29 @@
     if (slot === "Proteínas") {
       var kc = !stkDeficit(obj) ? "" : " Como cuidas tus calorías, primero va la que menos calorías trae por cada 25 g de proteína" +
         (kcal25(p) ? ": esta trae unas " + kcal25(p) + " kcal." : "; de esta aún no tenemos las calorías confirmadas.");
-      if (obj === "definicion") return ["Comiendo menos, la ISSN indica que puede hacer falta de 2.3 a 3.1 g de proteína por kg de peso al día para conservar músculo si ya entrenas." + kc, ["issnProt"]];
-      if (obj === "perdida") return ["Comer de 1.2 a 1.6 g de proteína por kg al día (25 a 30 g por comida) ayuda con el apetito y el peso, y a conservar músculo al comer menos." + kc, ["leidy"]];
-      return ["Con pesas, la proteína extra suma músculo y fuerza; arriba de 1.6 g por kg de peso al día ya no suma más." + kc, ["morton"]];
+      // 2.19.9 · ProLean: suero concentrado + colágeno hidrolizado de res (su ficha); el colágeno estimula menos el músculo.
+      var col = /prolean/i.test(String(p.id || "") + " " + (p.name || "")) ? " Esta lleva colágeno junto con el suero, y la etiqueta no dice cuánto es de cada uno: el colágeno estimula menos el músculo que el suero." : "";
+      var colSrc = col ? ["colag"] : [];
+      // 2.19.9 · La cifra original (Helms 2014) es por kg de masa magra, no de peso total.
+      if (obj === "definicion") return ["Comiendo menos y si ya entrenas, puede hacer falta de 2.3 a 3.1 g de proteína al día por kg de masa magra (tu peso sin la grasa) para conservar músculo. Por ejemplo: 80 kg con 20 % de grasa son 64 kg de masa magra, o sea de 147 a 198 g al día entre comida y suplemento." + kc + col, ["helms", "issnDiet"].concat(colSrc)];
+      if (obj === "perdida") return ["Comer de 1.2 a 1.6 g de proteína por kg al día (25 a 30 g por comida) ayuda con el apetito y el peso, y a conservar músculo al comer menos." + kc + col, ["leidy"].concat(colSrc)];
+      return ["Con pesas, la proteína extra suma músculo y fuerza; arriba de 1.6 g por kg de peso al día ya no suma más." + kc + col, ["morton"].concat(colSrc)];
+    }
+    if (slot === "Caseína") return ["Opcional, antes de dormir: de 30 a 40 g de caseína suben la formación de músculo durante la noche. Lo que más cuenta sigue siendo llegar a tu proteína del día.", ["issnProt"]];
+    if (slot === "Beta-alanina") {
+      var ba = baOf(p);
+      return ["Opcional: de 4 a 6 g al día durante 2 a 4 semanas o más ayudan en esfuerzos intensos de 1 a 4 minutos (series largas, circuitos); no mejora la fuerza máxima. Puede dar hormigueo en la piel, que es inofensivo y baja si repartes la dosis en el día." +
+        (ba ? " Esta trae " + ba + " g por toma: con " + plural(Math.ceil(4 / ba), "toma", "tomas") + " al día llegas a 4 g." : " De esta aún no tenemos confirmados los gramos por toma: léelos en el bote."), ["issnBA"]];
     }
     if (slot === "Ganadores de peso") return ["Si te cuesta comer, un licuado con calorías, carbohidratos y proteína te ayuda a llegar a lo que necesitas para subir. Primero la comida; esto la completa.", ["aisMix"]];
+    if (slot === "Creatinas" && obj === "perdida") return ["Si haces pesas: con entrenamiento de fuerza, la creatina ayuda a ganar fuerza y masa magra, y en estudios bajó 1.2 puntos el % de grasa sin cambiar los kg de grasa. Retiene agua: la báscula puede subir de 1 a 2 kg y no es grasa. 3 a 5 g al día.", ["issnCrea", "creaFat", "aisCrea"]];
     if (slot === "Creatinas") return ["El suplemento con más evidencia para ganar fuerza y masa magra entrenando: 3 a 5 g al día." + (obj === "definicion" || obj === "recomp" ? " Puede subir hasta 1 a 2 kg de agua en la báscula; no es grasa." : ""), obj === "definicion" || obj === "recomp" ? ["issnCrea", "aisCrea"] : ["issnCrea"]];
-    if (slot === "Pre-entrenos") return ["Su base es la cafeína: de 3 a 6 mg por kg de peso mejora el rendimiento. Este trae " + Math.round(cafOf(p) || 0) + " mg por toma (confirmada en su etiqueta o por la marca); no pases de 400 mg al día sumando café y bebidas. Si eres sensible a la cafeína, estás embarazada o tienes alguna condición de salud, consulta a tu médico antes.", ["issnCaf", "fda"]];
+    if (slot === "Pre-entrenos") {
+      // 2.19.9 · Psychopath lleva yohimbina (su ficha): se queda por decisión del dueño, con el aviso.
+      var yoh = /psychopath/i.test(String(p.id || "") + " " + (p.name || ""));
+      return ["Su base es la cafeína: de 3 a 6 mg por kg de peso mejora el rendimiento. Este trae " + Math.round(cafOf(p) || 0) + " mg por toma (confirmada en su etiqueta o por la marca); no pases de 400 mg al día sumando café y bebidas. Si eres sensible a la cafeína, estás embarazada o tienes alguna condición de salud, consulta a tu médico antes." +
+        (yoh ? " Este además lleva yohimbina, que tiene reportes de efectos adversos serios: consúltalo con tu médico antes de tomarlo." : ""), ["issnCaf", "fda"].concat(yoh ? ["yohim"] : [])];
+    }
     if (slot === "Aminoácidos y recuperación") return ["Evidencia limitada: solos no se ha demostrado que construyan músculo; la proteína completa sí.", ["wolfe", "aisC"]];
     if (slot === "Quemadores de grasa") {
       var n = String(p.name || ""), carn = /carnitin|carnigen/i.test(n), cla = /\bcla\b/i.test(n);
@@ -2092,6 +2184,8 @@
   function stackDato(p, slot) {
     if (!perToma(p)) return 2;
     if (slot === "Proteínas") return !protOf(p) ? 1 : stkDeficit() && !kcalOf(p) ? 0.5 : 0;
+    if (slot === "Caseína") return protOf(p) ? 0 : 1;
+    if (slot === "Beta-alanina") return baOf(p) ? 0 : 1;
     if (slot === "Ganadores de peso") return kcalOf(p) ? 0 : 1;
     if (slot === "Creatinas") return creaOf(p) ? 0 : 1;
     if (slot === "Quemadores de grasa") return Number(p.tomas_dia) > 0 ? 0 : 1;
@@ -2106,7 +2200,8 @@
    */
   function stackMetric(p, slot) {
     var t = perToma(p); if (!t) return 0;
-    if (slot === "Proteínas" && protOf(p)) return Math.round((t * 25) / protOf(p));
+    if ((slot === "Proteínas" || slot === "Caseína") && protOf(p)) return Math.round((t * 25) / protOf(p));
+    if (slot === "Beta-alanina" && baOf(p)) return Math.round((t * 4) / baOf(p));
     if (slot === "Ganadores de peso" && kcalOf(p)) return Math.round((t * 1000) / kcalOf(p));
     if (slot === "Creatinas" && creaOf(p)) return Math.round((t * 5) / creaOf(p));
     if (slot === "Quemadores de grasa") return Math.round(t * tomasDia(p));
@@ -2120,6 +2215,8 @@
       if (!stkDeficit()) return c25 + " por 25 g de proteína";
       return kcal25(p) ? kcal25(p) + " kcal y " + c25 + " por 25 g de proteína" : c25 + " por 25 g de proteína · sin dato de calorías";
     }
+    if (slot === "Caseína" && protOf(p)) return money(Math.round((t * 25) / protOf(p))) + " por 25 g de proteína";
+    if (slot === "Beta-alanina") return baOf(p) ? money(Math.round((t * 4) / baOf(p))) + " por 4 g de beta-alanina · " + baOf(p) + " g por toma" : money(t) + " por toma · sin dato de gramos";
     if (slot === "Ganadores de peso") return money(t) + " por licuado" + (kcalOf(p) ? " · " + money(Math.round((t * 1000) / kcalOf(p))) + " por 1,000 kcal" : "") + (protOf(p) ? " · " + protOf(p) + " g de proteína" : "");
     if (slot === "Creatinas" && creaOf(p)) return money(Math.round((t * 5) / creaOf(p))) + " por 5 g de creatina";
     if (slot === "Quemadores de grasa" && Number(p.tomas_dia) > 0) return money(Math.round(t * tomasDia(p))) + " al día";
@@ -2146,8 +2243,17 @@
   }
   /** Candidatos de un hueco, del mejor al peor. mode «hoy» = solo en mano; «todo» = también bajo pedido. */
   function stackCandidates(slot, mode) {
+    // 2.19.9 · Caseína y beta-alanina no son un tipo del catálogo; si el objetivo tiene hueco de caseína, la
+    // caseína no compite como proteína del día (no se repite el mismo bote).
+    var casHole = stackPlan().some(function (s) { return s.indexOf("Caseína") >= 0; });
+    var inSlot = function (p) {
+      if (slot === "Caseína") return isCasein(p);
+      if (slot === "Beta-alanina") return isBeta(p);
+      if (slot === "Proteínas" && casHole && isCasein(p)) return false;
+      return tipoOf(p) === slot;
+    };
     var pool = products.filter(function (p) {
-      return tipoOf(p) === slot && maxOf(p) > 0 && (hasStock(p) || (mode === "todo" && !onOrder(p))) && stackEligible(p, slot);
+      return inSlot(p) && maxOf(p) > 0 && (hasStock(p) || (mode === "todo" && !onOrder(p))) && stackEligible(p, slot);
     });
     var typical = median(pool.map(function (p) { return stackMetric(p, slot); }));
     // 2.19.8 · En déficit: primero la proteína con menos kcal por 25 g de proteína; si empatan, la más barata por 25 g
@@ -2189,9 +2295,11 @@
   /** Resumen de lo que el cliente lleva. */
   function stackSummary(all) {
     var items = all.filter(function (it) { return it.p && it.on; });
+    // 2.19.9 · El total es la misma cuenta del pedido: con precio stack si lleva proteína, creatina y pre-entreno.
+    var q = priceQuote(items.map(function (it) { return { p: it.p, qty: 1 }; }));
     return {
       items: items, month: items.reduce(function (s, it) { return s + perMonth(it.p); }, 0),
-      total: items.reduce(function (s, it) { return s + yourPrice(it.p); }, 0),
+      total: q.total, promo: q.promo || null,
       noData: items.filter(function (it) { return !perMonth(it.p); }).length,
       later: items.some(function (it) { return it.later; })
     };
@@ -2203,9 +2311,22 @@
     return keys.map(function (k) { var s = SRC[k]; return s ? '<a href="' + s[1] + '" target="_blank" rel="noopener">' + esc(s[0]) + "</a>" : ""; }).filter(Boolean).join(" · ");
   }
   /** Para «Elige tu …», «+ Agregar» y «Quitar … del stack». */
-  var SLOT_PICK = { "Proteínas": "proteína", "Ganadores de peso": "ganador", "Creatinas": "creatina", "Pre-entrenos": "pre-entreno", "Aminoácidos y recuperación": "BCAA o EAA", "Quemadores de grasa": "L-carnitina o CLA" };
-  var SLOT_ADD = { "Pre-entrenos": "Para entrenar con más energía", "Aminoácidos y recuperación": "Opcional · evidencia limitada", "Quemadores de grasa": "Opcional · evidencia limitada" };
-  var SLOT_ORDER = { "Proteínas": "costo por 25 g de proteína", "Ganadores de peso": "costo por 1,000 kcal", "Creatinas": "costo por 5 g de creatina", "Pre-entrenos": "costo por toma", "Aminoácidos y recuperación": "costo por toma", "Quemadores de grasa": "costo al día" };
+  var SLOT_PICK = { "Proteínas": "proteína", "Ganadores de peso": "ganador", "Creatinas": "creatina", "Pre-entrenos": "pre-entreno", "Aminoácidos y recuperación": "BCAA o EAA", "Quemadores de grasa": "L-carnitina o CLA", "Caseína": "caseína", "Beta-alanina": "beta-alanina" };
+  var SLOT_ADD = { "Pre-entrenos": "Para entrenar con más energía", "Aminoácidos y recuperación": "Opcional · evidencia limitada", "Quemadores de grasa": "Opcional · evidencia limitada", "Caseína": "Opcional · antes de dormir", "Beta-alanina": "Opcional · para esfuerzos de 1 a 4 minutos", "Creatinas": "Si haces pesas · la báscula puede subir 1 a 2 kg por agua" };
+  var SLOT_ORDER = { "Proteínas": "costo por 25 g de proteína", "Ganadores de peso": "costo por 1,000 kcal", "Creatinas": "costo por 5 g de creatina", "Pre-entrenos": "costo por toma", "Aminoácidos y recuperación": "costo por toma", "Quemadores de grasa": "costo al día", "Caseína": "costo por 25 g de proteína", "Beta-alanina": "costo por 4 g de beta-alanina" };
+  /** 2.19.9 · «¿Cómo lo armas?»: Básico = la base; Rendimiento = + escalón 2; Completo = todo. "" = a su manera. */
+  var STACK_LVL = [["basico", "Básico"], ["rendimiento", "Rendimiento"], ["completo", "Completo"]];
+  function stackLevel(all) {
+    var at = function (e) { return all.filter(function (it) { return it.p && it.esc === e; }); };
+    var on = function (xs) { return xs.every(function (it) { return it.on; }); }, off = function (xs) { return xs.every(function (it) { return !it.on; }); };
+    if (!on(at(1))) return "";
+    if (off(at(2)) && off(at(3))) return "basico";
+    if (on(at(2)) && off(at(3))) return "rendimiento";
+    return on(at(2)) && on(at(3)) ? "completo" : "";
+  }
+  function stackSetLevel(v) {
+    stackPlan().forEach(function (slots, i) { slots.forEach(function (s) { stk.inc[s] = i === 0 ? true : i === 1 ? v !== "basico" : v === "completo"; }); });
+  }
   var cap = function (t) { t = String(t || ""); return t.charAt(0).toUpperCase() + t.slice(1); };
   function renderStack() {
     var allH = stackItems("hoy"), allT = stackItems("todo");
@@ -2228,8 +2349,10 @@
     };
     var add = function (it) {
       var name = SLOT_PICK[it.slot] || it.slot;
+      var off = it.slot === "Pre-entrenos" ? promoOff(it.p) : 0;
       return '<div class="stk-add"><div><b>' + esc(cap(name)) + "</b><small>" + esc(it.esc === 1 ? "Lo quitaste de tu stack" : SLOT_ADD[it.slot] || "") + "</small>" +
-        "<small>" + esc(it.p.name) + " · " + money(yourPrice(it.p)) + "</small></div>" +
+        "<small>" + esc(it.p.name) + " · " + money(yourPrice(it.p)) + "</small>" +
+        (off ? '<small class="stk-promo">Con proteína y creatina en tu pedido: ' + money(Number(it.p.price) - off) + " (15 % menos)</small>" : "") + "</div>" +
         '<button type="button" data-x="inc" data-v="' + esc(it.slot) + '" aria-label="Agregar ' + esc(name) + '">+ Agregar</button></div>';
     };
     var row = function (it) {
@@ -2237,14 +2360,27 @@
       if (!it.on) return add(it);
       var w = weeksOf(it.p, stk.dias), why = stackWhy(it.p, it.slot, stk.obj), name = SLOT_PICK[it.slot] || it.slot;
       var line = [stackMetricText(it.p, it.slot), w ? "te dura " + weeksText(w) : "duración: falta dato"].filter(Boolean).join(" · ");
+      // 2.19.9 · Precio stack: el pre-entreno muestra su precio con 15 % menos (o cómo conseguirlo).
+      var pu = it.slot === "Pre-entrenos" && S.promo ? S.promo.units.filter(function (u) { return u.p.id === it.p.id; })[0] : null;
+      var off = it.slot === "Pre-entrenos" && !pu ? promoOff(it.p) : 0;
+      var promoTxt = pu ? '<small class="stk-promo">Precio stack: 15 % menos por llevarlo con tu proteína y creatina</small>'
+        : off ? '<small class="stk-promo">Con proteína y creatina en tu pedido: ' + money(Number(it.p.price) - off) + " (15 % menos)</small>" : "";
       return '<div class="stk"><button type="button" class="vph" data-act="open" data-id="' + esc(it.p.id) + '" aria-label="Ver ' + esc(it.p.name) + '" style="border:0;padding:0">' + photo(it.p) + "</button>" +
-        '<div class="vtx"><small class="stk-slot">' + esc(SLOT_SHORT[it.slot] || it.slot) + (it.esc === 3 ? " · evidencia limitada" : "") + "</small><b>" + esc(it.p.name) + "</b>" +
-        '<small class="stk-met">' + esc(line) + "</small>" +
+        '<div class="vtx"><small class="stk-slot">' + esc(SLOT_SHORT[it.slot] || it.slot) + (SLOT_LIMITED[it.slot] ? " · evidencia limitada" : "") + "</small><b>" + esc(it.p.name) + "</b>" +
+        '<small class="stk-met">' + esc(line) + "</small>" + promoTxt +
         (why[0] ? '<details class="stk-why"><summary>¿Por qué?</summary><p>' + esc(why[0]) + (why[1].length ? " <span>Fuente: " + srcLinks(why[1]) + "</span>" : "") + "</p></details>" : "") + "</div>" +
-        '<div class="stk-side"><b>' + money(yourPrice(it.p)) + '</b><button type="button" class="stk-chg" data-x="chg" data-v="' + esc(it.slot) + '" aria-label="Cambiar ' + esc(name) + '">Cambiar</button></div></div>';
+        '<div class="stk-side">' + (pu ? "<b>" + money(Number(it.p.price) - pu.off) + "</b><s>" + money(Number(it.p.price)) + "</s>" : "<b>" + money(yourPrice(it.p)) + "</b>") +
+        '<button type="button" class="stk-chg" data-x="chg" data-v="' + esc(it.slot) + '" aria-label="Cambiar ' + esc(name) + '">Cambiar</button></div></div>';
     };
     var base = all.filter(function (it) { return it.esc === 1; }), extra = all.filter(function (it) { return it.esc > 1 && (it.p || it.on); });
     var n = S.items.length, o = STACK_OBJ_TXT[stk.obj] || STACK_OBJ_TXT.masa;
+    var lvl = stackLevel(all), gen = !!link().general;
+    var LVL_TXT = {
+      basico: "Solo la base: lo que más evidencia tiene para tu objetivo.",
+      rendimiento: "La base y " + (stk.obj === "perdida" ? "lo de entrenar (pre-entreno y creatina si haces pesas)" : "el pre-entreno") + "." + (gen ? " Con proteína y creatina, tu pre-entreno lleva 15 % menos." : ""),
+      completo: "Todo lo de tu objetivo, también lo opcional." + (gen ? " Con proteína y creatina, tu pre-entreno lleva 15 % menos." : ""),
+      "": "Lo armaste a tu manera: agrega, cambia o quita lo que quieras."
+    };
     var dias = S.items.some(function (it) { return it.p.uso === "entreno"; });
     $("xsheetin").innerHTML = '<div class="top"><button type="button" data-x="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Catálogo</button><span class="grow"></span></div>' +
       '<div class="card"><h2 class="dsp" style="font-size:30px;margin:0 0 6px">Tu stack para un mes</h2>' +
@@ -2260,8 +2396,9 @@
           '<div class="stkpick" role="group" aria-label="Elige tu stack">' +
             pick("hoy", H, hAny, "Te llega " + hoy(), "Solo lo que está en mano") +
             pick("todo", T, tAny, "Mejor precio", "Todo el catálogo · 1 a 5 días") + "</div>") +
+        '<p class="sec" style="margin:14px 0 8px">¿Cómo lo armas?</p>' + seg("seglvl", STACK_LVL, lvl, "lvl") +
+        '<p class="stk-def">' + esc(LVL_TXT[lvl] || LVL_TXT[""]) + "</p>" +
         '<p class="stk-esc">La base</p>' +
-        (stk.obj === "perdida" ? '<p class="stk-note">Sin creatina: retiene agua y la báscula puede subir 1 a 2 kg. <span>Fuente: ' + srcLinks(["aisCrea"]) + "</span></p>" : "") +
         base.map(row).join("") +
         (extra.length ? '<p class="stk-esc e3">Puedes sumar</p>' + extra.map(row).join("") : "")) + "</div>" +
       (hAny || tAny ? '<div class="card">' +
@@ -2272,7 +2409,9 @@
         (n ? '<label class="remind" style="margin-top:10px"><input type="checkbox" id="stk-remind"' + (stk.remind ? " checked" : "") + '><span><b>Avísame antes de que se acabe</b><span>Al terminar te pedimos tu correo y te escribimos 5 días antes. Lo apagas cuando quieras.</span></span></label>' +
           '<button type="button" class="cta full" data-x="addall" style="margin-top:12px">Agregar ' + (n === 1 ? "al pedido" : "los " + n) + (S.later ? " · llega en 1 a 5 días" : hoy() === "hoy" ? " · te llega hoy" : " · te llega mañana") + "</button>"
           : '<p class="pt">Agrega al menos un producto.</p>') + "</div>" : "") +
-      '<p class="legal">En cada lugar va primero lo que más rinde por lo que importa en su tipo (25 g de proteína, 5 g de creatina o una toma). Sugerencias generales con base en estudios; no son consejo médico.</p>';
+      '<p class="legal">En cada lugar va primero lo que más rinde por lo que importa en su tipo (25 g de proteína, 5 g de creatina o una toma).</p>' +
+      // 2.19.9 · Leyenda que pidió el dueño.
+      '<p class="legal stk-leyenda">Sugerencias generales con base en estudios publicados; no son consejo médico ni nutricional. Los suplementos no son medicamentos. Su uso es responsabilidad de quien los consume: consulta a tu médico y a tu nutriólogo antes de tomarlos, sobre todo si estás embarazada o lactando, tomas medicamentos o tienes alguna condición de salud. Nova Supps no se hace responsable por el uso indebido de los suplementos.</p>';
     if ($("stk-remind")) $("stk-remind").onchange = function () { stk.remind = this.checked; saveStack(); };
     if ($("stk-dias")) $("stk-dias").onchange = function () { stk.dias = [3, 4, 5, 6].indexOf(Number(this.value)) >= 0 ? Number(this.value) : 4; saveStack(); renderStack(); };
   }
@@ -2325,6 +2464,7 @@
     if (x === "mode") { stk.mode = v === "todo" ? "todo" : "hoy"; return renderStack(); }
     if (x === "chg") return openPick(v);
     if (x === "inc") { stk.inc[v] = true; saveStack(); return renderStack(); }
+    if (x === "lvl") { if (STACK_LVL.some(function (o) { return o[0] === v; })) stackSetLevel(v); saveStack(); return renderStack(); }
     if (x === "addall") {
       // Lo que se ve en pantalla («Te llega hoy» o «Mejor precio»), solo lo que el cliente lleva.
       var its = stackSummary(stackItems(stkShown)).items, flav = "";
@@ -2469,6 +2609,7 @@
       '<div class="row"><span>Subtotal · ' + plural(t.pieces, "pieza", "piezas") + "</span><b>" + money(q.subtotal) + "</b></div>" +
       (q.tierDiscount ? '<div class="row off"><span>Nivel ' + esc(link().tier_name) + " (" + bpsLabel(q.tierBps) + ")</span><b>−" + money(q.tierDiscount) + "</b></div>" : "") +
       (q.volumeDiscount ? '<div class="row off"><span>Descuento por volumen (' + bpsLabel(q.volumeBps) + ")</span><b>−" + money(q.volumeDiscount) + "</b></div>" : "") +
+      (q.promo ? '<div class="row off"><span>Precio stack (15 % en tu pre-entreno)<small>Por llevarlo con proteína y creatina</small></span><b>−' + money(q.promo.amount) + "</b></div>" : "") +
       (q.floorLimited ? '<div class="note warn">Algunos productos ya están en su precio mínimo: el descuento se ajustó.</div>' : "") +
       '<div class="row"><span>' + esc(shipLabel) + place + "</span><b" + (q.zone ? "" : ' class="muted"') + ">" + (q.freeShipping || (q.zone && !q.shippingCost) ? "Sin costo" : q.zone ? money(q.shippingCost) : "Elige arriba") + "</b></div>" +
       '<div class="row"><span>Entrega estimada</span><b>' + esc(deliveryEta(q)) + "</b></div>" +
@@ -2641,7 +2782,8 @@
       li("Entrega local (sin costo).", "Solo para pedidos en los que todos los productos son de entrega inmediata: se entrega en menos de 24 horas y sin costo. Si tu pedido lleva algún producto sobre pedido, se envía por paquetería. Se entrega en uno de estos lugares: " + lugares().join(", ") + ". Te confirmamos día y hora por WhatsApp.") +
       li("Envío por paquetería (" + pesos(envioForaneo()) + ").", "A todo México, de 3 a 5 días hábiles a partir de que se confirma tu pago. El tiempo de la paquetería puede variar en zonas extendidas.") +
       li("Envío sin costo.", "En pedidos con subtotal de productos desde " + pesos(envioGratis()) + ", local o por paquetería. Gimnasios con pedidos desde $15,000: entrega directa en sus instalaciones dentro de la cobertura local.") +
-      li("Descuentos por volumen.", "Sobre el subtotal de productos: 3 % desde $5,000, 8.5 % desde $10,001 y 15 % desde $15,001. No se acumulan con otras promociones. Cada producto tiene un precio mínimo: si un descuento lo rebasa, se ajusta y lo verás en tu resumen. El envío no tiene descuento.") +
+      li("Descuentos por volumen.", "Sobre el subtotal de productos: 3 % desde $5,000, 8.5 % desde $10,001 y 15 % desde $15,001. No se acumulan con otras promociones: si tu pedido califica a dos, se aplica la que te da más. Cada producto tiene un precio mínimo: si un descuento lo rebasa, se ajusta y lo verás en tu resumen. El envío no tiene descuento.") +
+      (link().general ? li("Precio stack.", "Por cada proteína o ganador de peso más una creatina en el mismo pedido, un pre-entreno lleva 15 % menos, sin bajar de su precio mínimo. Aplica por pieza a pre-entrenos completos del catálogo (no a ingredientes sueltos como beta-alanina o citrulina), y no se acumula con los descuentos por volumen: se aplica el que te da más.") : "") +
       li("Pago.", "Con envío por paquetería, incluido el envío gratis por paquetería, el pago es por adelantado (tarjeta en línea con Mercado Pago o transferencia) y el pedido se surte al confirmarse. Con envío local también puedes pagar en efectivo o con tarjeta al recibir.") +
       li("Recepción, cambios y devoluciones.", "Revisa tu pedido al recibirlo. Faltantes, productos dañados o equivocados se reportan por WhatsApp dentro de las 48 horas siguientes, con foto; se cambian sin costo. No aceptamos devoluciones de productos abiertos o sin sello.") +
       li("Facturación.", "Si necesitas factura, indícalo en Comentarios con tus datos fiscales; se emite con la fecha del pago.") +
@@ -2777,7 +2919,11 @@
     var dirTag = ADDR.some(function (k) { return String(contact[k] || "").trim(); })
       ? "[dir:" + ["street", "col", "addr2", "city", "state", "cp"].map(function (k) { return String(contact[k] || "").replace(/[\]~|]/g, " ").trim(); }).join("~") + "]"
       : "";
-    var totalBps = (t.q.tierBps || 0) + (t.q.volumeBps || 0); var discPct = totalBps ? (totalBps / 100) : 0; var discAmt = (t.q.tierDiscount || 0) + (t.q.volumeDiscount || 0); var dm = deliveryMode(t.q); var zoneLbl = (t.q.freeShipping ? "Envío gratis " + (dm === "local" ? "local" : "por paquetería") + " (pedido desde " + money(envioGratis()) + ")" : zoneInfo(dm, t.q.immediate) ? zoneInfo(dm, t.q.immediate).title + " (" + zoneInfo(dm, t.q.immediate).sub.split(" · ")[0] + ")" : "") + (dm === "local" && contact.lugar ? " · Lugar de entrega: " + contact.lugar : "");
+    var totalBps = (t.q.tierBps || 0) + (t.q.volumeBps || 0); var discPct = totalBps ? (totalBps / 100) : 0; var discAmt = (t.q.tierDiscount || 0) + (t.q.volumeDiscount || 0);
+    // 2.19.9 · Precio stack: [promo:stack~idProducto~piezas~centavosPorPieza] (la app lo valida y separa el renglón).
+    var promo = t.q.promo && t.q.promo.amount > 0 ? t.q.promo : null;
+    var promoTag = promo ? promo.units.map(function (u) { return "[promo:stack~" + String(u.p.id).replace(/[\]~|\[]/g, "") + "~" + u.qty + "~" + u.off + "]"; }).join("") : "";
+    var promoTxt = promo ? "Precio stack: -" + money(promo.amount) + " (15 % en pre-entreno: " + promo.units.map(function (u) { return u.qty + "x " + String(u.p.name || "").replace(/[|\[\]]/g, " "); }).join(", ") + ")" : ""; var dm = deliveryMode(t.q); var zoneLbl = (t.q.freeShipping ? "Envío gratis " + (dm === "local" ? "local" : "por paquetería") + " (pedido desde " + money(envioGratis()) + ")" : zoneInfo(dm, t.q.immediate) ? zoneInfo(dm, t.q.immediate).title + " (" + zoneInfo(dm, t.q.immediate).sub.split(" · ")[0] + ")" : "") + (dm === "local" && contact.lugar ? " · Lugar de entrega: " + contact.lugar : "");
     // 2.18.15 · Punto exacto que fijó en el mapa (solo envío local): la app lo usa para el reparto en vivo.
     var geoTag = dm === "local" && pinGeo() ? "[geo:" + pinGeo()[0].toFixed(6) + "," + pinGeo()[1].toFixed(6) + "]" : "";
     var envTag = "[envio:" + (dm === "local" || dm === "paqueteria" ? dm : "") + "~" + (dm === "local" ? String(contact.lugar || "").replace(/[\]~|\[]/g, " ").trim() : "") + "~" + (t.q.freeShipping ? 0 : Math.round(t.q.shippingCost || 0)) + "~" + (t.q.freeShipping ? 1 : 0) + "]";
@@ -2786,7 +2932,7 @@
       p_items: items,
       p_contact: l.general ? contact : pick,
       // 2.18.1 · Envío en una etiqueta que la app lee sin interpretar el texto: [envio:modo~lugar~centavos~gratis].
-      p_notes: [envTag, notes, extraNote, "Forma de pago: " + payLabel, "Entrega estimada: " + deliveryEta(t.q), paymentNote, "Envío: " + zoneLbl + " " + (t.q.freeShipping ? "sin costo" : money(t.q.shippingCost)), "Subtotal: " + money(t.q.subtotal), "Descuento (" + discPct + "%): -" + money(discAmt), "Total de productos: " + money(t.q.productsTotal), "Total final: " + money(t.q.total), dirTag, geoTag].filter(Boolean).join(" | ")
+      p_notes: [envTag, notes, extraNote, "Forma de pago: " + payLabel, "Entrega estimada: " + deliveryEta(t.q), paymentNote, "Envío: " + zoneLbl + " " + (t.q.freeShipping ? "sin costo" : money(t.q.shippingCost)), "Subtotal: " + money(t.q.subtotal), promoTxt || "Descuento (" + discPct + "%): -" + money(discAmt), "Total de productos: " + money(t.q.productsTotal), "Total final: " + money(t.q.total), promoTag, dirTag, geoTag].filter(Boolean).join(" | ")
     };
     if (tsAnswer) body.turnstile = tsAnswer;
     var payOnline = contact.pay === "tarjeta_linea";
@@ -2826,6 +2972,7 @@
       row("Productos", esc(plural(t.pieces, "pieza", "piezas"))) +
       row("Subtotal", money(q.subtotal)) +
       (q.tierDiscount + q.volumeDiscount ? row("Descuentos", "−" + money(q.tierDiscount + q.volumeDiscount), "off") : "") +
+      (q.promo ? row("Precio stack (15 % en pre-entreno)", "−" + money(q.promo.amount), "off") : "") +
       row("Total de productos", money(q.productsTotal)) +
       row(q.freeShipping ? "Envío" : esc(z ? z.title : "Envío"), q.freeShipping || !q.shippingCost ? "Sin costo" : money(q.shippingCost)) +
       (mode === "local" && contact.lugar ? row("Lugar de entrega", esc(contact.lugar)) : "") +
