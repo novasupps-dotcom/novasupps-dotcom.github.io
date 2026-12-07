@@ -2124,7 +2124,6 @@
     helms: ["Helms 2014, proteína en déficit", "https://pubmed.ncbi.nlm.nih.gov/24092765/"],
     issnDiet: ["ISSN 2017, dietas", "https://pubmed.ncbi.nlm.nih.gov/28630601/"],
     issnBA: ["ISSN 2015, beta-alanina", "https://jissn.biomedcentral.com/articles/10.1186/s12970-015-0090-y"],
-    creaFat: ["Meta-análisis 2023, creatina y grasa", "https://pmc.ncbi.nlm.nih.gov/articles/PMC10609732/"],
     colag: ["AJCN 2020, colágeno vs suero", "https://pubmed.ncbi.nlm.nih.gov/31919527/"],
     yohim: ["NCCIH, yohimbe", "https://www.nccih.nih.gov/health/yohimbe"]
   };
@@ -2154,7 +2153,8 @@
         (ba ? " Esta trae " + ba + " g por toma: con " + plural(Math.ceil(4 / ba), "toma", "tomas") + " al día llegas a 4 g." : " De esta aún no tenemos confirmados los gramos por toma: léelos en el bote."), ["issnBA"]];
     }
     if (slot === "Ganadores de peso") return ["Si te cuesta comer, un licuado con calorías, carbohidratos y proteína te ayuda a llegar a lo que necesitas para subir. Primero la comida; esto la completa.", ["aisMix"]];
-    if (slot === "Creatinas" && obj === "perdida") return ["Si haces pesas: con entrenamiento de fuerza, la creatina ayuda a ganar fuerza y masa magra, y en estudios bajó 1.2 puntos el % de grasa sin cambiar los kg de grasa. Retiene agua: la báscula puede subir de 1 a 2 kg y no es grasa. 3 a 5 g al día.", ["issnCrea", "creaFat", "aisCrea"]];
+    // 2.19.10 · Opción B del dueño: sin cifras de kg ni de % de grasa en pérdida de peso. El aviso del agua se queda (es precaución).
+    if (slot === "Creatinas" && obj === "perdida") return ["Si haces pesas: con entrenamiento de fuerza, la creatina ayuda a ganar fuerza y masa magra. Retiene agua: la báscula puede subir de 1 a 2 kg y no es grasa. 3 a 5 g al día.", ["issnCrea", "aisCrea"]];
     if (slot === "Creatinas") return ["El suplemento con más evidencia para ganar fuerza y masa magra entrenando: 3 a 5 g al día." + (obj === "definicion" || obj === "recomp" ? " Puede subir hasta 1 a 2 kg de agua en la báscula; no es grasa." : ""), obj === "definicion" || obj === "recomp" ? ["issnCrea", "aisCrea"] : ["issnCrea"]];
     if (slot === "Pre-entrenos") {
       // 2.19.9 · Psychopath lleva yohimbina (su ficha): se queda por decisión del dueño, con el aviso.
@@ -2166,8 +2166,8 @@
     if (slot === "Quemadores de grasa") {
       var n = String(p.name || ""), carn = /carnitin|carnigen/i.test(n), cla = /\bcla\b/i.test(n);
       return ["Evidencia limitada, sin estimulantes (no suma cafeína al pre-entreno)." +
-        (carn ? " L-carnitina: en estudios bajó 1.3 kg más que el placebo y el efecto se reduce con el tiempo." : "") +
-        (cla ? " CLA: 0.7 kg más que el placebo; no está claro que sea relevante." : ""), (carn ? ["carn"] : []).concat(cla ? ["cla"] : [])];
+        (carn ? " L-carnitina: en estudios el efecto fue pequeño y se reduce con el tiempo." : "") +
+        (cla ? " CLA: en estudios el efecto fue pequeño y no está claro que sea relevante." : ""), (carn ? ["carn"] : []).concat(cla ? ["cla"] : [])];
     }
     return ["", []];
   }
