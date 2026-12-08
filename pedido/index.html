@@ -795,6 +795,18 @@
     #detailin .dt .price b { font-size: 34px; }
     #detailin > .dfoot { padding-top: 16px; }
     #detailin > .legal { margin-bottom: 8px; }
+    /* 2.19.12 · Arma tu stack a pantalla completa: objetivo y total a la izquierda, el stack a la derecha. */
+    #xsheet .wrap.stkview { max-width: 1180px; padding: 24px 48px 40px; display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); column-gap: 32px; align-items: start; }
+    .stkview > * { grid-column: 1 / -1; }
+    .stkview > .stk1 { grid-column: 1; grid-row: 2; }
+    .stkview > .stk3 { grid-column: 1; grid-row: 3; position: sticky; top: 24px; }
+    .stkview > .stk2 { grid-column: 2; grid-row: 2 / span 2; }
+    .stkview .stk1 h2 { font-size: 40px !important; }
+    .durrow { display: grid; grid-template-columns: 110px minmax(0, 1fr) 120px; align-items: center; gap: 12px; padding: 6px 0; font-size: 14px; }
+    .durrow > i { display: block; height: 10px; border-radius: 6px; background: var(--field); overflow: hidden; }
+    .durrow > i > i { display: block; height: 100%; border-radius: 6px; background: var(--gold); }
+    html[data-theme="light"] .durrow > i > i { background: #F2C14E; }
+    .durrow small { color: var(--muted); font-size: 13px; text-align: right; }
     /* Avisar, stack, pasos y preguntas. */
     .dkduo { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; padding-top: 80px; }
     .dkremind, .dkstack { border-radius: 28px; padding: 40px; display: flex; flex-direction: column; gap: 18px; align-items: flex-start; }
@@ -2305,6 +2317,7 @@
   /** Con qué se compara cada tipo en el comparador (mismo parámetro que el stack). */
   var CMP_TIPO = { "Proteínas": "25 g de proteína", "Ganadores de peso": "1,000 kcal", "Creatinas": "5 g de creatina", "Quemadores de grasa": "día" };
   function renderCompare() {
+    $("xsheetin").className = "wrap";
     var ps = cmp.map(function (id) { return byId[id]; }).filter(Boolean);
     var top = '<div class="top"><button type="button" data-x="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Catálogo</button><span class="grow"></span></div>';
     if (ps.length < 2) {
@@ -2698,15 +2711,22 @@
       "": "Lo armaste a tu manera: agrega, cambia o quita lo que quieras."
     };
     var dias = S.items.some(function (it) { return it.p.uso === "entreno"; });
+    // 2.19.12 · Cuánto te dura cada uno (solo escritorio): barras con las semanas de cada producto.
+    var durs = S.items.map(function (it) { return { it: it, w: weeksOf(it.p, stk.dias) }; }).filter(function (d) { return d.w > 0; });
+    var maxW = durs.reduce(function (m, d) { return Math.max(m, d.w); }, 0);
+    var durHtml = durs.length >= 2 ? '<div class="dk stkdur"><p class="sec" style="margin:16px 0 10px">Cuánto te dura cada uno</p>' + durs.map(function (d) {
+      return '<div class="durrow"><span>' + esc(cap(SLOT_SHORT[d.it.slot] || d.it.slot)) + '</span><i><i style="width:' + Math.max(6, Math.round((d.w / maxW) * 100)) + '%"></i></i><small>' + esc(weeksText(d.w)) + "</small></div>";
+    }).join("") + "</div>" : "";
+    $("xsheetin").className = "wrap stkview";
     $("xsheetin").innerHTML = '<div class="top"><button type="button" data-x="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Catálogo</button><span class="grow"></span></div>' +
-      '<div class="card"><h2 class="dsp" style="font-size:30px;margin:0 0 6px">Tu stack para un mes</h2>' +
+      '<div class="card stk1"><h2 class="dsp" style="font-size:30px;margin:0 0 6px">Tu stack para un mes</h2>' +
       '<p class="stk-def" style="margin:0 0 14px">Lo que más evidencia tiene para tu objetivo. Toca «¿Por qué?» para ver el estudio.</p>' +
       '<p class="sec" style="margin:0 0 8px">Tu objetivo</p>' + seg("segobj", STACK_OBJ.map(function (k) { return [k, STACK_OBJ_TXT[k][0]]; }), stk.obj, "obj") +
       '<p class="stk-def">' + esc(o[1]) + "</p>" +
       (stk.obj === "masa" ? '<p class="sec" style="margin:14px 0 8px">¿Te cuesta comer lo suficiente para subir de peso?</p>' + seg("seg2", [["no", "No"], ["si", "Sí, me cuesta"]], stk.gainer ? "si" : "no", "gainer") +
         '<p class="stk-def">' + (stk.gainer ? "Va un ganador en lugar de la proteína (nunca los dos)." : "Si te cuesta, un ganador reemplaza a la proteína (nunca los dos).") + "</p>" : "") +
       "</div>" +
-      '<div class="card">' +
+      '<div class="card stk2">' +
       (!hAny && !tAny ? '<p style="color:var(--muted)">Ahora no tenemos productos para este objetivo. Escríbenos por WhatsApp y te armamos uno.</p>' :
         (same ? '<p class="stk-same">' + ICON_BOLT + "Todo tu stack está en mano: te llega " + hoy() + ".</p>" :
           '<div class="stkpick" role="group" aria-label="Elige tu stack">' +
@@ -2717,10 +2737,11 @@
         '<p class="stk-esc">La base</p>' +
         base.map(row).join("") +
         (extra.length ? '<p class="stk-esc e3">Puedes sumar</p>' + extra.map(row).join("") : "")) + "</div>" +
-      (hAny || tAny ? '<div class="card">' +
+      (hAny || tAny ? '<div class="card stk3">' +
         (dias ? '<label class="stk-dias">Entrenas <select id="stk-dias" aria-label="Días que entrenas a la semana">' + [3, 4, 5, 6].map(function (d) { return '<option value="' + d + '"' + (stk.dias === d ? " selected" : "") + ">" + d + "</option>"; }).join("") + "</select> días a la semana</label>" : "") +
         '<div class="row" style="padding-top:0"><span>Total a pagar</span><b style="font-size:22px">' + (n ? money(S.total) : "—") + "</b></div>" +
         (n && S.month ? '<div class="row"><span>Te cuesta al mes</span><b>' + esc(monthText(S)) + "</b></div>" : "") +
+        durHtml +
         (S.later ? '<p class="pt" style="margin-top:8px;line-height:1.45">Lleva productos bajo pedido: llegan en 1 a 5 días hábiles y todo tu pedido se envía por paquetería.</p>' : "") +
         (n ? '<label class="remind" style="margin-top:10px"><input type="checkbox" id="stk-remind"' + (stk.remind ? " checked" : "") + '><span><b>Avísame antes de que se acabe</b><span>Al terminar te pedimos tu correo y te escribimos 5 días antes. Lo apagas cuando quieras.</span></span></label>' +
           '<button type="button" class="cta full" data-x="addall" style="margin-top:12px">Agregar ' + (n === 1 ? "al pedido" : "los " + n) + (S.later ? " · llega en 1 a 5 días" : hoy() === "hoy" ? " · te llega hoy" : " · te llega mañana") + "</button>"
