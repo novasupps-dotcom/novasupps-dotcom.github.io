@@ -777,6 +777,17 @@
     .pager.more .pbar { display: block; width: 240px; height: 4px; border-radius: 4px; background: var(--line); overflow: hidden; }
     .pager.more .pbar i { display: block; height: 100%; background: var(--ink); }
     .pager.more button { min-height: 52px; padding: 0 32px; border-radius: 14px; border-color: var(--ink); font-size: 16px; }
+    /* 2.19.11 · Ficha de producto en dos columnas: la foto fija a la izquierda y todo lo demás a la derecha. */
+    #detail .wrap { max-width: 1180px; padding: 24px 48px 40px; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); column-gap: 48px; row-gap: 0; align-items: start; }
+    #detailin > * { grid-column: 2; }
+    #detailin > .top { grid-column: 1 / -1; margin-bottom: 20px; }
+    #detailin > .big { grid-column: 1; grid-row: 2 / span 40; position: sticky; top: 24px; border-radius: 24px; min-height: 520px; align-items: center; }
+    #detailin > .big img { max-height: calc(100vh - 120px); padding: 32px; box-sizing: border-box; }
+    #detailin > .dt { margin-top: 0 !important; }
+    #detailin .dt h2 { font-size: 36px; line-height: 1.05; }
+    #detailin .dt .price b { font-size: 34px; }
+    #detailin > .dfoot { padding-top: 16px; }
+    #detailin > .legal { margin-bottom: 8px; }
     /* Avisar, stack, pasos y preguntas. */
     .dkduo { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; padding-top: 80px; }
     .dkremind, .dkstack { border-radius: 28px; padding: 40px; display: flex; flex-direction: column; gap: 18px; align-items: flex-start; }
