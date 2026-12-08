@@ -866,21 +866,20 @@
   :root {
     --bg: #0E0D0C; --paper: #171513; --ink: #EDE6D8; --muted: #A39B8D; --faint: #8A8274; --line: #2A2724; --line2: #3A3632; --field: #1F1D1A;
     --red: #E04A3F; --redText: #FF8A80; --green: #7FC8A0; --greenSoft: #14211A; --amber: #C9A45C; --amberSoft: #1A1610;
-    --gold: #C9A45C; --goldDeep: #1A1610; --goldLine: #3D3320; --onInk: #0E0D0C; --frame: #ECE5D6;
+    --gold: #C9A45C; --goldDeep: #1A1610; --goldLine: #3D3320; --onInk: #0E0D0C; --frame: #E4DDCF;
     --display: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   }
   html[data-theme="light"] {
     --bg: #F6F4EF; --paper: #FFFFFF; --ink: #1A1A1A; --muted: #66625B; --faint: #75716A; --line: #E3DFD6; --line2: #D3CEC3; --field: #EEEBE4;
     --red: #B8322A; --redText: #A32A22; --green: #1F6B45; --greenSoft: #E8F1EC; --amber: #7A5A12; --amberSoft: #F7F1E3;
-    --gold: #7A5A12; --goldDeep: #F7F1E3; --goldLine: #E6D9B8; --onInk: #FFFFFF; --frame: #FFFFFF;
+    --gold: #7A5A12; --goldDeep: #F7F1E3; --goldLine: #E6D9B8; --onInk: #FFFFFF; --frame: #E4DDCF;
   }
   body { font-family: var(--display); font-weight: 400; }
   .dsp, .hero h1, .cath, .sec, .fsheet .head b, .top h2, .done h2, .msg h2, .howto h3, .terms .tt, .fsum2 b, .dkh, .shead b, .stk-esc, .dt h2 { font-family: var(--display) !important; text-transform: none !important; font-weight: 300 !important; letter-spacing: -.02em !important; }
   .price b, .bar .sum b, .stkpick strong { font-family: var(--display); font-weight: 400; }
   .sec, .stk-esc { font-size: 14px !important; font-weight: 500 !important; letter-spacing: 0 !important; color: var(--muted); }
-  /* Encabezado: nombre escrito en lugar del logo; nada de cajas. */
-  .logo-d, .logo-l, html[data-theme="light"] .logo-l { display: none !important; }
-  header a.wm { width: auto; height: auto; border: 0; background: none; border-radius: 0; display: inline; font-size: 17px; font-weight: 500; letter-spacing: -.01em; color: var(--ink); text-decoration: none; }
+  /* Encabezado: el logotipo de la marca (versión clara de día, oscura de noche); nada de cajas. */
+  #app > header img { height: 40px; width: auto; }
   header a#wa { background: none; border: 1px solid var(--line2); }
   /* Portada. */
   .mhero { text-align: center; padding: 36px 16px 8px; border: 0 !important; }
@@ -900,6 +899,9 @@
   /* Fotos: mismo recuadro redondeado en todo; de noche marfil con la foto «multiplicada». */
   .ph, .big, .vb .vph, .stk .vph, .cmp .hd .ph2, .sp-opt .vph { background: var(--frame) !important; border-radius: 16px !important; }
   .ph img, .big img, .vph img, .ph2 img { mix-blend-mode: multiply; }
+  /* El producto respira dentro del recuadro (más margen) y el recuadro tiene un borde finísimo. */
+  .ph img, .vph img { padding: 8%; box-sizing: border-box; }
+  .ph, .big { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .04); }
   .msec { border-top: 1px solid var(--line); margin-top: 48px; padding-top: 40px; }
   .mlab { font-size: 13.5px; color: var(--muted); margin: 0; }
   .mwords div { display: flex; flex-wrap: wrap; gap: 0 22px; margin-top: 10px; }
@@ -1011,7 +1013,7 @@
 </script>
 <div class="wrap" id="app">
   <header>
-    <img class="logo-d" src="../logo-oscuro.webp" alt="GGG · Nova Supps" width="107" height="44"><img class="logo-l" src="logo.png" alt="GGG · Nova Supps" width="105" height="44"><a class="wm" href="#app" aria-label="GGG · Nova Supps, inicio">Nova Supps</a>
+    <img class="logo-d" src="../logo-oscuro.webp" alt="GGG · Nova Supps" width="107" height="44"><img class="logo-l" src="logo.png" alt="GGG · Nova Supps" width="105" height="44">
     <nav class="dknav" aria-label="Secciones"><a href="#catalogo">Tienda</a><button type="button" data-dk="stack">Arma tu stack</button><a href="#faq">Ayuda</a></nav>
     <a id="wa" href="#" hidden aria-label="Escríbenos por WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.6A8.4 8.4 0 1 1 21 11.5z"/></svg></a>
     <button type="button" class="dkcart" data-dk="cart">Pedido <span id="dkcount" hidden>0</span></button>
