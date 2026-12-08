@@ -752,7 +752,31 @@
     .objrow { margin: 14px 0 0; padding: 0; flex-wrap: wrap; overflow: visible; }
     #stackopen { display: none; }
     .hero + .demo { margin-bottom: 56px; }
-    .grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
+    /* 2.19.10 · Catálogo con filtros a un lado y «Ver más». */
+    .catgrid { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 40px; align-items: start; }
+    .dkside { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; padding-right: 6px; scrollbar-width: thin; }
+    .shead { display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
+    .shead b { font-family: var(--display); font-size: 20px; font-weight: 800; text-transform: uppercase; }
+    .shead .linkbtn, .sgrp .linkbtn { min-height: 36px; font-size: 14px; }
+    .sgrp { padding: 16px 0 8px; border-top: 1px solid var(--line); margin-top: 8px; }
+    .sgrp > b { display: block; font-size: 13px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+    .dkside .ck { border: 0; background: transparent; padding: 7px 2px; gap: 10px; font-size: 14.5px; border-radius: 8px; }
+    .dkside .ck.on { background: transparent; }
+    .dkside .ck:hover em { text-decoration: underline; text-underline-offset: 3px; }
+    .dkside .ck i { width: 20px; height: 20px; border-radius: 5px; }
+    .dkside .ck i svg { width: 12px; height: 12px; }
+    .dkside .ck small { font-size: 13px; font-weight: 500; }
+    .catmain .searchrow .fbtn { display: none; }
+    .tools label.n { display: none; }
+    .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+    .grid .p { padding: 10px; }
+    .grid .p:hover { border-color: var(--line2); }
+    .grid .p > .ctl { margin-top: auto; padding-top: 4px; }
+    .pager.more { flex-direction: column; gap: 12px; margin-top: 40px; }
+    .pager.more span { flex: none; font-size: 14px; }
+    .pager.more .pbar { display: block; width: 240px; height: 4px; border-radius: 4px; background: var(--line); overflow: hidden; }
+    .pager.more .pbar i { display: block; height: 100%; background: var(--ink); }
+    .pager.more button { min-height: 52px; padding: 0 32px; border-radius: 14px; border-color: var(--ink); font-size: 16px; }
     /* Avisar, stack, pasos y preguntas. */
     .dkduo { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; padding-top: 80px; }
     .dkremind, .dkstack { border-radius: 28px; padding: 40px; display: flex; flex-direction: column; gap: 18px; align-items: flex-start; }
@@ -795,6 +819,8 @@
     .dkobj { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .dkrow { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .dkrow .dkp:nth-child(5) { display: none; }
+    .catgrid { grid-template-columns: 220px minmax(0, 1fr); gap: 28px; }
+    .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .hero h1 { font-size: 54px; }
     .dktray-h span { display: none; }
   }
@@ -1459,11 +1485,14 @@
     products.forEach(function (p) { var b = marcaOf(p); if (m.indexOf(b) < 0) m.push(b); });
     return m.sort(function (a, b) { return a.localeCompare(b, "es"); });
   }
+  // 2.19.10 · En escritorio el catálogo crece con «Ver más» (24 a la vez) en lugar de páginas.
+  var DK_CHUNK = 24;
+  var isDesk = function () { try { return window.matchMedia("(min-width: 1024px)").matches; } catch (e) { return false; } };
   function renderGrid() {
-    var list = filtered();
-    var pages = Math.max(1, Math.ceil(list.length / perPage));
+    var list = filtered(), desk = isDesk(), per = desk ? DK_CHUNK : perPage;
+    var pages = Math.max(1, Math.ceil(list.length / per));
     if (page > pages) page = pages;
-    var slice = list.slice((page - 1) * perPage, page * perPage);
+    var slice = list.slice(desk ? 0 : (page - 1) * per, page * per);
     var counts = {}; list.forEach(function (p) { var t = groupOf(p); counts[t] = (counts[t] || 0) + 1; });
     var last = "", html = "";
     slice.forEach(function (p) {
@@ -1475,6 +1504,12 @@
     $("grid").innerHTML = html || '<div class="empty" style="grid-column:1/-1">' + (hidden ? "Nada en mano con eso ahora.<br>" + '<button type="button" class="morebtn" id="showall">Ver ' + plural(hidden, "producto", "productos") + " bajo pedido</button>" : "No encontré productos con esa búsqueda.") + "</div>";
     if ($("showall")) $("showall").onclick = function () { fl.avail = false; page = 1; if ($("hoysw")) $("hoysw").checked = false; renderGrid(); };
     $("pager").hidden = pages <= 1;
+    $("pager").classList.toggle("more", desk);
+    if (desk) {
+      var seen = Math.min(list.length, page * per), rest = Math.min(per, list.length - seen);
+      $("pager").innerHTML = "<span>Viste " + seen + " de " + list.length + '</span><i class="pbar"><i style="width:' + Math.round((seen / Math.max(1, list.length)) * 100) + '%"></i></i>' +
+        (rest > 0 ? '<button type="button" data-page="next">Ver ' + rest + " más</button>" : "");
+    } else
     $("pager").innerHTML = '<button type="button" data-page="prev"' + (page <= 1 ? " disabled" : "") + ' aria-label="Página anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Anterior</button>' +
       "<span>Página " + page + " de " + pages + "</span>" +
       '<button type="button" data-page="next"' + (page >= pages ? " disabled" : "") + ' aria-label="Página siguiente">Siguiente<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>';
@@ -1482,12 +1517,32 @@
     var title = fl.tipos.length === 1 ? fl.tipos[0] : fl.marcas.length === 1 && !fl.tipos.length ? fl.marcas[0] : query.trim() ? "Resultados" : fl.obj ? OBJ_NAME[fl.obj] : activeFilters() ? "Filtrados" : "Todos los productos";
     if ($("hoycount")) $("hoycount").textContent = hoyCountText();
     // 2.18.12 · Sin búsqueda ni filtros, los encabezados de categoría ya dicen todo (sin doble título).
-    $("count").hidden = title === "Todos los productos";
+    // En escritorio, con un solo tipo elegido el encabezado de la categoría ya lo dice.
+    $("count").hidden = title === "Todos los productos" || (desk && fl.tipos.length === 1 && !query.trim());
     $("count").innerHTML = "<b>" + esc(title) + "</b><span>" + list.length + "</span>";
     var n = activeFilters();
     $("fbtn").innerHTML = ICON_SLIDERS + (n ? "<i>" + n + "</i>" : "");
     $("fbtn").classList.toggle("on", n > 0);
     $("fbtn").setAttribute("aria-label", n ? "Filtrar productos (" + n + " activos)" : "Filtrar productos");
+    renderSide();
+  }
+  // 2.19.10 · Filtros a la vista en escritorio: los mismos de la hoja «Filtrar productos», siempre abiertos.
+  var dkAllBrands = false;
+  function renderSide() {
+    var el = $("dkside"); if (!el || !isDesk()) return;
+    var count = function (skip, test) { return filtered(skip).filter(test).length; };
+    var marcas = marcaList(), many = marcas.length > 8;
+    // Marcas sin productos con los filtros de ahora no se listan (salvo las ya marcadas).
+    var mc = {}; marcas.forEach(function (m) { mc[m] = count("marca", function (p) { return marcaOf(p) === m; }); });
+    marcas = marcas.filter(function (m) { return mc[m] > 0 || fl.marcas.indexOf(m) >= 0; });
+    many = marcas.length > 8;
+    var shown = !many || dkAllBrands ? marcas : marcas.filter(function (m, i) { return i < 8 || fl.marcas.indexOf(m) >= 0; });
+    var grp = function (t, rows) { return '<div class="sgrp"><b>' + t + "</b>" + rows + "</div>"; };
+    el.innerHTML = '<div class="shead"><b>Filtrar</b>' + (activeFilters() ? '<button type="button" class="linkbtn" data-flt="reset">Quitar filtros</button>' : "") + "</div>" +
+      grp("Tipo de suplemento", tipoList().map(function (t) { return checkRow("tipo", t, t, count("tipo", function (p) { return tipoOf(p) === t; }), fl.tipos.indexOf(t) >= 0); }).join("")) +
+      grp("Precio", PRICES.map(function (x) { return checkRow("precio", x[0], x[1], count("precio", function (p) { return bandOf(p) === x[0]; }), fl.precios.indexOf(x[0]) >= 0); }).join("")) +
+      grp("Marca", shown.map(function (m) { return checkRow("marca", m, m, mc[m], fl.marcas.indexOf(m) >= 0); }).join("") +
+        (many ? '<button type="button" class="linkbtn" data-dk="brands">' + (dkAllBrands ? "Ver menos marcas" : "Ver las " + marcas.length + " marcas") + "</button>" : ""));
   }
   // ------------------------------------------------------------ 2.19.9 · portada de escritorio
   // Piezas que solo se ven desde 1024 px (clase .dk). En el celular la página no cambia.
@@ -1580,12 +1635,14 @@
       "<div><b>Contacto</b>" + (waUrl ? '<a href="' + esc(waUrl) + '" target="_blank" rel="noopener">WhatsApp</a>' : "<span>Por WhatsApp</span>") + "</div></div>" +
       '<p class="dklegal">Los suplementos alimenticios no son medicamentos. El consumo de este producto es responsabilidad de quien lo recomienda y de quien lo usa.</p></footer>';
   }
+  try { window.matchMedia("(min-width: 1024px)").addEventListener("change", function () { if (data && $("grid")) { page = 1; renderGrid(); } }); } catch (e) {}
   function goCatalog() { var el = $("catalogo"); if (el && el.scrollIntoView) el.scrollIntoView({ block: "start", behavior: calm() ? "auto" : "smooth" }); }
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("[data-dk]"); if (!b || !data) return;
     var k = b.getAttribute("data-dk");
     if (k === "stack") openStack();
     else if (k === "again") repeatLast();
+    else if (k === "brands") { dkAllBrands = !dkAllBrands; renderSide(); }
     else if (k === "cart") { if (totals().pieces > 0) $("review").click(); else goCatalog(); }
     else if (k === "hoy") { fl.avail = true; page = 1; if ($("hoysw")) $("hoysw").checked = true; renderGrid(); goCatalog(); }
     else if (k === "obj") {
@@ -1615,7 +1672,7 @@
       "</div>" + tray + "</div>" +
       (demo ? '<div class="card demo"><div><b>Demostración</b><span>Así ve tu cliente el catálogo para pedir</span></div></div>' : "") +
       dkObjHtml() + dkHoyHtml() +
-      '<section id="catalogo" class="catsec"><h2 class="dk dkh">Catálogo</h2>' +
+      '<section id="catalogo" class="catsec"><h2 class="dk dkh">Catálogo</h2><div class="catgrid"><aside class="dk dkside" id="dkside" aria-label="Filtros"></aside><div class="catmain">' +
       '<div class="searchrow"><label class="search">' + ICON_SEARCH + '<input id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Buscar producto o marca" aria-label="Buscar producto, marca o sabor" value="' + esc(query) + '">' +
       '<button class="qx" id="qx" type="button" aria-label="Borrar búsqueda"' + (query ? "" : " hidden") + ">" + ICON_X + "</button></label>" +
       '<button class="fbtn" id="fbtn" type="button" data-flt="open" aria-label="Filtrar productos">' + ICON_SLIDERS + "</button></div>" +
@@ -1629,7 +1686,7 @@
       PER_OPTIONS.map(function (n) { return '<option value="' + n + '"' + (n === perPage ? " selected" : "") + ">" + n + "</option>"; }).join("") +
       "</select></label></div>" +
       '<div class="fsum2" id="count"></div>' +
-      '<div class="grid" id="grid"></div><div class="pager" id="pager" hidden></div></section>' +
+      '<div class="grid" id="grid"></div><div class="pager" id="pager" hidden></div></div></div></section>' +
       dkBottomHtml();
     if ($("again")) $("again").onclick = repeatLast;
     if ($("stackopen")) $("stackopen").onclick = openStack;
@@ -1653,6 +1710,7 @@
       var b = e.target.closest("[data-page]"); if (!b || b.disabled) return;
       page += b.getAttribute("data-page") === "next" ? 1 : -1;
       renderGrid();
+      if (isDesk()) return;
       var c = $("count").hidden ? $("grid") : $("count"); if (c && c.scrollIntoView) c.scrollIntoView({ block: "start", behavior: calm() ? "auto" : "smooth" });
     });
     renderGrid();
@@ -1872,6 +1930,15 @@
     if (act === "marca") { if (!v) fl.marcas = []; else toggleIn(fl.marcas, v); }
     if (act === "precio") { if (!v) fl.precios = []; else toggleIn(fl.precios, v); }
     renderFilter();
+    if (t.closest && t.closest("#dkside")) {
+      page = 1;
+      if (act === "reset") {
+        if ($("hoysw")) $("hoysw").checked = false;
+        if ($("sortsel")) $("sortsel").value = "";
+        document.querySelectorAll(".objrow [data-obj]").forEach(function (z) { z.setAttribute("aria-pressed", String(!z.getAttribute("data-obj"))); });
+      }
+      renderGrid();
+    }
   }
 
   // ------------------------------------------------------------ 2.17.3 · capas, gesto «atrás» y avisos
