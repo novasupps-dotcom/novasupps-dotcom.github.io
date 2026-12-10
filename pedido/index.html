@@ -924,7 +924,7 @@
   .mfaq details[open] summary::after { content: "−"; }
   .mfaq details p { margin: -4px 0 16px; color: var(--muted); font-size: 15px; line-height: 1.55; }
   .mfaq a, .mfoot a { color: var(--ink); }
-  .mfoot { border-top: 1px solid var(--line); margin-top: 48px; padding: 24px 0 8px; display: flex; flex-direction: column; gap: 8px; font-size: 12.5px; color: var(--faint); line-height: 1.5; }
+  .mfoot { border-top: 1px solid var(--line); margin-top: 48px; padding: 24px 0 8px; display: flex; flex-direction: column; gap: 8px; font-size: 12.5px; color: var(--muted); line-height: 1.5; } /* 2.19.13 · --faint daba 4.42 de contraste en claro (pide 4.5) y aquí va la leyenda sanitaria */
   #app > .foot { display: none; }
   /* Catálogo. */
   .catsec { border-top: 1px solid var(--line); margin-top: 48px; padding-top: 40px; scroll-margin-top: 8px; }
@@ -1166,6 +1166,8 @@
     var m = readMe(); if (!m) return;
     remember = true;
     ME_FIELDS.forEach(function (k) { if (m.contact && m.contact[k] && !contact[k]) contact[k] = m.contact[k]; });
+    // 2.19.14 · Ya no hay pago al recibir: si lo tenía guardado, que elija de nuevo.
+    if (/^(efectivo|tarjeta_entrega)$/.test(String(contact.pay || ""))) contact.pay = "";
   }
   /** Último pedido guardado con lo que aún existe en el catálogo: { cart, flavors, flavorQty, pieces }. */
   function lastOrder() {
@@ -1197,16 +1199,28 @@
   var envioForaneo = function () { return cents("envio_foraneo", 25000); };
   var envioLocal = function () { return cents("envio_local", 8000); };
   var envioGratis = function () { return cents("envio_gratis_desde", 1000100); };
-  var DELIVERY = "1 a 5 días hábiles, según disponibilidad";
+  /**
+   * 2.19.14 · Envío gratis por temporada (catalog.envio_promo; el servidor solo lo manda mientras está
+   * vigente). Cuenta el total de productos ya con descuentos, local o por paquetería.
+   */
+  function envioPromo() {
+    var e = data && data.catalog && data.catalog.envio_promo, d = e ? Number(e.desde) : NaN;
+    return e && d >= 0 && /^\d{4}-\d{2}-\d{2}$/.test(String(e.hasta || "")) ? { min: Math.round(d * 100), inicio: String(e.inicio || ""), hasta: String(e.hasta) } : null;
+  }
+  var MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+  /** «2026-12-31» → «31 de diciembre» (con `anio`, «31 de diciembre de 2026»). */
+  function fechaLarga(s, anio) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || "")); return m ? Number(m[3]) + " de " + MESES[Number(m[2]) - 1] + (anio ? " de " + m[1] : "") : ""; }
+  /** 2.19.14 · Todos los pedidos, local o por paquetería: de 3 a 5 días hábiles desde que se confirma el pago. */
+  var DELIVERY = "3 a 5 días hábiles después de confirmar tu pago";
   /** 2.17.5 · Envío local: se entrega en uno de estos lugares (se elige de la lista, como la colonia). */
   var LUGARES = ["Plaza Santín", "Smart Fit Plaza Santín", "Foro Pegaso", "Las Misiones I", "Las Misiones II", "Las Misiones III", "Villas Toscana", "Fraccionamiento Aurea", "Parque Industrial Toluca 2000"];
   var lugares = function () { var c = data && data.catalog && data.catalog.lugares_local; return Array.isArray(c) && c.length ? c.map(String) : LUGARES; };
   /** Cómo se entrega: «local» o «paqueteria» (con envío gratis lo elige el cliente adentro de la tarjeta). */
-  // 2.18.23 · Con algún producto que no es de entrega inmediata, solo se envía por paquetería.
+  // 2.18.23 · La entrega local solo se puede cuando todo el pedido está en la tienda; si no, va por paquetería.
   function deliveryMode(q) { return q.freeShipping ? (q.immediate === false ? "paqueteria" : contact.freeMode || "") : q.zone; }
+  // 2.19.14 · Todo se paga por adelantado (tarjeta en línea o transferencia): ya no hay pago al recibir.
   var COD = ["efectivo", "tarjeta_entrega"];
-  /** Pago al entregar: solo con envío local; por paquetería, por adelantado. */
-  function codAllowed(q) { return deliveryMode(q) !== "paqueteria"; }
+  function codAllowed() { return false; }
   var lugarOpen = false, lugarAll = false;
   // ------------------------------------------------- 2.18.15 · punto exacto en el mapa (envío local)
   // Opcional: con él, quien te entrega te sigue en vivo hasta ese punto y te avisa al estar cerca.
@@ -1394,10 +1408,9 @@
       shown.map(function (n) { var i = list.indexOf(n), on = n === picked; return '<label class="opt' + (on ? " on" : "") + '"><input type="radio" name="lugar" data-act="lugarpick" value="' + i + '"' + (on ? " checked" : "") + "><span>" + esc(n) + "</span></label>"; }).join("") + "</div>" +
       (few ? '<button type="button" class="morebtn" data-act="lugarall">Ver los ' + list.length + " lugares</button>" : "") + "</div>" + pinHtml();
   }
-  var LOCAL_ONLY_IMM = "Solo para productos de entrega inmediata. Tu pedido lleva productos sobre pedido: se envía por paquetería.";
   var ZONES = {
-    paqueteria: { title: "Envío por paquetería", sub: "3 a 5 días hábiles · a todo México", cost: envioForaneo },
-    local: { title: "Entrega local", sub: LOCAL_ONLY_IMM, cost: envioLocal }
+    paqueteria: { title: "Envío por paquetería", sub: "A tu domicilio, a todo México", cost: envioForaneo },
+    local: { title: "Entrega local", sub: "Toluca y Metepec · en el lugar que elijas", cost: envioLocal }
   };
   /** Mismo cálculo que la app (descuento por nivel y luego por volumen, o solo el mayor). */
   function quote(subtotal) {
@@ -1470,11 +1483,13 @@
   function totals() {
     var ls = lines();
     var q = priceQuote(ls), subtotal = q.subtotal;
-    var free = subtotal > 0 && subtotal >= envioGratis();
+    // 2.19.14 · Gratis desde el monto de siempre (subtotal) o desde el de temporada (productos ya con descuentos).
+    var pm = envioPromo();
+    var free = subtotal > 0 && (subtotal >= envioGratis() || (!!pm && q.productsTotal >= pm.min));
     // 2.17.4 · Con envío gratis solo hay una opción («Tu envío es gratis»): ya no se elige local o paquetería.
     var zSel = contact && contact.zone;
     var imm = cartImmediate();
-    // 2.18.23 · La entrega local es solo para pedidos de entrega inmediata.
+    // 2.18.23 · La entrega local solo cuando todo el pedido está en la tienda.
     if (!imm && zSel === "local") zSel = "paqueteria";
     var z = free ? "gratis" : ZONES[zSel] ? zSel : "";
     var shipCost = z && !free ? zoneInfo(z, imm).cost() : 0;
@@ -1514,14 +1529,11 @@
   /** Datos de cada tipo de envío (la entrega local cambia si todo es de entrega inmediata). */
   function zoneInfo(k, imm) {
     var z = ZONES[k]; if (!z) return null;
-    if (k === "local" && imm) return { title: "Entrega inmediata", sub: "En menos de 24 horas · sin costo · en el lugar que elijas", cost: function () { return 0; } };
+    if (k === "local" && imm) return { title: "Entrega local", sub: "Sin costo · Toluca y Metepec, en el lugar que elijas", cost: function () { return 0; } };
     return z;
   }
-  function flavorTag(p, f) {
-    var set = inHand(p);
-    if (!set) return "";
-    return set[fold(f)] ? '<small class="fi">Entrega inmediata</small>' : '<small class="fs">1 a 5 días hábiles</small>';
-  }
+  /** 2.19.14 · Los sabores ya no dicen si están en la tienda (se quitó «Entrega inmediata» de la página). */
+  function flavorTag() { return ""; }
   function flavorList(p) {
     // 2.17 · Catálogo nuevo: la lista de sabores disponibles viene aparte (b2b_cat_sabores).
     if (p && Array.isArray(p.sabores)) {
@@ -1614,7 +1626,7 @@
       "</div>";
   }
   function card(p) {
-    var off = tierBps() > 0, inStock = hasStock(p);
+    var off = tierBps() > 0;
     var fls = flavorList(p), chips = Array.isArray(p.sabores) && fls.length > 1;
     var meta = [servingsText(p), chips || !Array.isArray(p.sabores) ? "" : fls[0] || "", !Array.isArray(p.sabores) && p.flavors && !/^(único|unico)$/i.test(p.flavors) ? p.flavors : ""].filter(Boolean).join(" · ");
     return '<div class="p' + (cart[p.id] ? " sel" : "") + '" id="p-' + esc(p.id) + '">' +
@@ -1627,7 +1639,7 @@
       (perToma(p) ? '<div class="pt"><b>' + money(perToma(p)) + "</b> por toma · " + porcionesOf(p) + " tomas</div>" : "") +
       '<div class="price"><b>' + money(yourPrice(p)) + "</b>" + (off ? "<s>" + money(p.price) + "</s>" : "") + "</div>" +
       (limited() && p.avail != null && p.avail > 0 && p.avail < 10 ? '<div class="stock">Quedan ' + p.avail + "</div>" : "") +
-      (inStock ? '<div class="soon hoy" title="Te llega ' + hoy() + ' en Toluca y Metepec">' + ICON_BOLT + (hoy() === "hoy" ? "Hoy" : "Mañana") + "</div>" : onOrder(p) ? '<div class="stock">Sobre pedido</div>' : "") +
+      (onOrder(p) ? '<div class="stock">Sobre pedido</div>' : "") +
       '<div class="ctl">' + controls(p) + "</div></div>";
   }
   var SEGMENT_RULES = [
@@ -1716,7 +1728,7 @@
       html += card(p);
     });
     var hidden = !html && fl.avail ? (function () { fl.avail = false; var n = filtered().length; fl.avail = true; return n; })() : 0;
-    $("grid").innerHTML = html || '<div class="empty" style="grid-column:1/-1">' + (hidden ? "Nada en mano con eso ahora.<br>" + '<button type="button" class="morebtn" id="showall">Ver ' + plural(hidden, "producto", "productos") + " bajo pedido</button>" : "No encontré productos con esa búsqueda.") + "</div>";
+    $("grid").innerHTML = html || '<div class="empty" style="grid-column:1/-1">' + (hidden ? "Nada en existencia con eso ahora.<br>" + '<button type="button" class="morebtn" id="showall">Ver ' + plural(hidden, "producto", "productos") + "</button>" : "No encontré productos con esa búsqueda.") + "</div>";
     if ($("showall")) $("showall").onclick = function () { fl.avail = false; page = 1; if ($("hoysw")) $("hoysw").checked = false; renderGrid(); };
     $("pager").hidden = pages <= 1;
     $("pager").classList.toggle("more", desk);
@@ -1730,7 +1742,6 @@
       '<button type="button" data-page="next"' + (page >= pages ? " disabled" : "") + ' aria-label="Página siguiente">Siguiente<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>';
     if ($("sortsel")) $("sortsel").value = fl.sort || "";
     var title = fl.tipos.length === 1 ? fl.tipos[0] : fl.marcas.length === 1 && !fl.tipos.length ? fl.marcas[0] : query.trim() ? "Resultados" : fl.obj ? OBJ_NAME[fl.obj] : activeFilters() ? "Filtrados" : "Todos los productos";
-    if ($("hoycount")) $("hoycount").textContent = hoyCountText();
     // 2.18.12 · Sin búsqueda ni filtros, los encabezados de categoría ya dicen todo (sin doble título).
     // En escritorio, con un solo tipo elegido el encabezado de la categoría ya lo dice.
     $("count").hidden = title === "Todos los productos" || (desk && fl.tipos.length === 1 && !query.trim());
@@ -1791,22 +1802,15 @@
       return '<button type="button" data-dk="obj" data-obj="' + o[0] + '">' + esc(o[1]) + "</button>";
     }).join("") + "</div></section>";
   }
-  function dkHoyHtml() {
-    var all = withPhoto(true), list = all.slice(0, 4);
-    if (list.length < 2) return "";
-    return '<section class="msec"><div class="mhead"><h2 class="mh">Te llega ' + hoy() + ".</h2>" +
-      '<button type="button" class="mlink" data-dk="hoy">Ver ' + (all.length > 4 ? "los " + all.length : "todo") + " ›</button></div>" +
-      '<div class="mrow">' + list.map(dkTile).join("") + "</div></section>";
-  }
   function dkBottomHtml() {
     var c = data.catalog, wa = String(c.whatsapp || "").replace(/\D/g, ""), waUrl = wa.length >= 10 ? "https://wa.me/" + (wa.length === 10 ? "52" + wa : wa) : "";
     var faq = function (q, a) { return "<details><summary>" + q + "</summary><p>" + a + "</p></details>"; };
     return '<section class="msec mtrust">' +
       "<div><b>Original y sellado.</b><span>Con su etiqueta de fábrica. Lo revisas antes de pagar.</span></div>" +
-      "<div><b>Pagas al recibir.</b><span>En efectivo o con terminal, en Toluca y Metepec.</span></div>" +
+      "<div><b>Envío a todo México.</b><span>En " + DELIVERY + ".</span></div>" +
       "<div><b>Cambio sin costo.</b><span>Si llega dañado o equivocado, avísanos en 48 h.</span></div></section>" +
       '<section class="msec mfaq" id="faq"><h2 class="mh">Preguntas.</h2><div>' +
-      faq("¿A qué zonas entregan el mismo día?", "Toluca y Metepec, si pides antes de las " + esc(cutLabel()) + ". Al resto de México lo mandamos por paquetería.") +
+      faq("¿Cuánto tarda mi pedido?", "De 3 a 5 días hábiles a partir de que se confirma tu pago. En Toluca y Metepec te lo entregamos en el lugar que elijas; al resto de México va por paquetería.") +
       faq("¿Cómo me confirman el pedido?", "Por WhatsApp: recibes tu folio y el enlace para seguirlo. En entrega local lo ves llegar en el mapa.") +
       faq("¿Qué pasa si llega dañado o equivocado?", "Avísanos por WhatsApp dentro de las 48 horas, con foto, y te lo cambiamos sin costo. No aceptamos devoluciones de productos abiertos o sin sello.") +
       faq("¿No sé qué tomar?", 'Usa <button type="button" class="mlink" data-dk="stack">Arma tu stack</button>: dinos tu objetivo y te decimos qué tomar y cuánto te dura.' + (waUrl ? ' O <a href="' + esc(waUrl) + '" target="_blank" rel="noopener">escríbenos por WhatsApp</a>.' : "")) +
@@ -1838,13 +1842,14 @@
     var sub = l.general ? "" : "Elige productos y cantidades. Te confirmamos tu pedido con su folio y el enlace para seguirlo.";
     var ico = function (d) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + d + "</svg>"; };
     var trust = '<ul class="trust" aria-label="Por qué pedir aquí">' +
-      "<li>" + ico('<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>') + "Entrega local en menos de 24 h</li>" +
-      "<li>" + ico('<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/>') + "Pagas al recibir</li>" +
+      "<li>" + ico('<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>') + "Toluca, Metepec y todo México</li>" +
+      "<li>" + ico('<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/>') + "Pago con tarjeta o transferencia</li>" +
       "<li>" + ico('<path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.6A8.4 8.4 0 1 1 21 11.5z"/>') + "Te confirmamos por WhatsApp</li></ul>";
     // 2.20 · Portada minimalista: estado de hoy, la promesa en tres palabras y una línea.
-    var mhello = l.general ? "Original. Sellado. " + (hoy() === "hoy" ? "Hoy." : "Mañana.") : "Hola, " + esc(l.name) + ".";
-    var msub = l.general ? "Suplementos originales en tu puerta, en Toluca y Metepec. Pagas cuando lo tienes en la mano." : sub;
-    var stat = products.some(hasStock) ? '<p class="hstat"><i></i>' + (hoy() === "hoy" ? "Pide antes de las " + esc(cutLabel()) + " y te llega hoy" : "Pide ahora y te llega mañana") + "</p>" : "";
+    var mhello = l.general ? "Original. Sellado." : "Hola, " + esc(l.name) + ".";
+    var msub = l.general ? "Suplementos originales, en Toluca y Metepec y a todo México." : sub;
+    // 2.19.14 · Sin «te llega hoy»: arriba solo la promoción vigente (si hay).
+    var stat = promoShort() ? '<p class="hstat"><i></i><span>' + promoShort() + "</span></p>" : "";
     $("main").innerHTML =
       '<div class="hero mhero">' + stat + "<h1>" + mhello + "</h1>" + (msub ? "<p>" + msub + "</p>" : "") +
       (tierBps() ? '<span class="badge">Nivel ' + esc(l.tier_name) + " · " + bpsLabel(tierBps()) + " de descuento ya aplicado</span>" : "") +
@@ -1853,14 +1858,13 @@
       '<div class="hlinks"><a href="#catalogo">Arma tu pedido ›</a><button type="button" data-dk="stack">Ayúdame a elegir ›</button></div>' +
       heroPicsHtml() + "</div>" +
       (demo ? '<div class="card demo"><div><b>Demostración</b><span>Así ve tu cliente el catálogo para pedir</span></div></div>' : "") +
-      wordsHtml() + dkHoyHtml() +
+      wordsHtml() +
       '<section id="catalogo" class="catsec"><h2 class="mh">Catálogo.</h2><div class="catgrid"><aside class="dk dkside" id="dkside" aria-label="Filtros"></aside><div class="catmain">' +
       '<div class="searchrow"><label class="search">' + ICON_SEARCH + '<input id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Buscar producto o marca" aria-label="Buscar producto, marca o sabor" value="' + esc(query) + '">' +
       '<button class="qx" id="qx" type="button" aria-label="Borrar búsqueda"' + (query ? "" : " hidden") + ">" + ICON_X + "</button></label>" +
       '<button class="fbtn" id="fbtn" type="button" data-flt="open" aria-label="Filtrar productos">' + ICON_SLIDERS + "</button></div>" +
-      // 2.19.0 · Objetivo y «Solo lo que te llega hoy» a la vista.
+      // 2.19.0 · Objetivo a la vista.
       '<div class="objrow" role="group" aria-label="Objetivo">' + [["", "Todo"]].concat(OBJ).map(function (o) { return '<button type="button" data-obj="' + o[0] + '" aria-pressed="' + (fl.obj === o[0]) + '">' + o[1] + "</button>"; }).join("") + "</div>" +
-      (products.some(hasStock) ? '<label class="hoysw"><span><b id="hoytitle">' + (hoy() === "hoy" ? "Solo lo que te llega hoy" : "Solo lo que está en mano") + '</b><small id="hoycount">' + hoyCountText() + '</small></span><input type="checkbox" role="switch" id="hoysw"' + (fl.avail ? " checked" : "") + ' aria-labelledby="hoytitle"></label>' : "") +
       '<button type="button" class="again" id="stackopen" style="margin-top:10px">' + ICON_LAYERS + "<span>Arma tu stack<small>Te decimos qué tomar según tu objetivo y cuánto te dura</small></span></button>" +
       '<div class="tools"><label>Ordenar<select id="sortsel" aria-label="Ordenar productos">' +
       [["", "Recomendados"], ["toma", "Menor precio por toma"], ["az", "Nombre: A a Z"], ["za", "Nombre: Z a A"], ["asc", "Menor precio"], ["desc", "Mayor precio"]].map(function (o) { return '<option value="' + o[0] + '"' + ((fl.sort || "") === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") +
@@ -2216,13 +2220,18 @@
     if (wa.length < 10) return "";
     return "https://wa.me/" + (wa.length === 10 ? "52" + wa : wa) + (text ? "?text=" + encodeURIComponent(text) : "");
   }
-  /** 2.18.13 · Por qué comprar aquí (ficha): original, cambio y pago al recibir. */
+  /** 2.19.14 · «Envío gratis desde $1,000 · hasta el 31 de diciembre» mientras dura la temporada ("" si no hay). */
+  function promoShort() {
+    var pm = envioPromo();
+    return pm ? "<b>Envío gratis desde " + esc(pesos(pm.min)) + "</b> · hasta el " + esc(fechaLarga(pm.hasta)) + "." : "";
+  }
+  /** 2.18.13 · Por qué comprar aquí (ficha): original, cambio y envío. */
   function trustListHtml() {
     var row = function (d, html) { return '<li><svg viewBox="0 0 24 24" aria-hidden="true">' + d + "</svg><span>" + html + "</span></li>"; };
     return '<ul class="card trustlist">' +
       row('<path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/>', "<b>Original y sellado</b>, con su etiqueta de fábrica.") +
       row('<path d="M4 12a8 8 0 0 1 14-5.3L20 9"/><path d="M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-14 5.3L4 15"/><path d="M4 20v-5h5"/>', "<b>Cambio sin costo</b> si llega dañado o equivocado (avísanos en 48 h).") +
-      row('<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/>', "<b>Pagas al recibir</b> con entrega local: efectivo o tarjeta.") + "</ul>";
+      row('<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/>', promoShort() || "<b>Envío a todo México</b>, en " + DELIVERY + ".") + "</ul>";
   }
 
   // ------------------------------------------------------------ ficha del producto
@@ -2258,8 +2267,7 @@
       (objOf(p).length ? '<div class="objtags" aria-label="Objetivo">' + objOf(p).map(function (o) { return "<span>" + esc(OBJ_NAME[o] || o) + "</span>"; }).join("") + "</div>" : "") +
       (off ? '<span class="badge">Nivel ' + esc(link().tier_name) + " · " + bpsLabel(tierBps()) + " aplicado</span>" : "") +
       (limited() && p.avail != null ? '<div class="stock" style="margin-top:8px">' + (max > 0 ? "Disponibles: " + max : "Agotado") + "</div>" : "") +
-      (inStock ? '<div class="status ok">En mano · te llega ' + hoy() + " en Toluca y Metepec</div>" : onOrder(p) ? '<div class="status warn">Sobre pedido · 1 a 5 días hábiles · se envía por paquetería</div>' : '<div class="status">Entrega en 1 a 5 días hábiles, según disponibilidad · por paquetería</div>') +
-      (inStock ? hoyBoxHtml() : "") +
+      '<div class="status' + (onOrder(p) ? " warn" : "") + '">' + (onOrder(p) ? "Sobre pedido · " : "") + "Llega en " + DELIVERY + "</div>" +
       statsHtml(p) +
       '<div class="duo"><button type="button" id="dcmp"' + (porcionesOf(p) ? "" : ' disabled title="Aún sin porciones para comparar"') + ">" + ICON_COMPARE + (cmp.indexOf(p.id) >= 0 ? "Comparando" : "Comparar") + '</button><button type="button" id="dstk">' + ICON_LAYERS + "Arma tu stack</button></div>" +
       "</div>";
@@ -2315,7 +2323,8 @@
   // ------------------------------------------------------------ 2.19.0 · vitrina, comparador y stack
   // Plan «siguiente nivel»: lo que está en mano te llega hoy (antes de la hora de corte), pagas por
   // toma y no por bote, y nunca te quedas sin (recordatorio por correo con permiso).
-  var OBJ = [["fuerza", "Fuerza"], ["masa", "Masa muscular"], ["definicion", "Definición"], ["energia", "Energía"], ["recuperacion", "Recuperación"], ["salud", "Salud"]];
+  // 2.19.13 · «Energía» se muestra como «Pre-entreno» (art. 21 del reglamento de publicidad: no presentarlos como estimulantes). El id sigue siendo "energia".
+  var OBJ = [["fuerza", "Fuerza"], ["masa", "Masa muscular"], ["definicion", "Definición"], ["energia", "Pre-entreno"], ["recuperacion", "Recuperación"], ["salud", "Salud"]];
   var OBJ_NAME = {}; OBJ.forEach(function (o) { OBJ_NAME[o[0]] = o[1]; });
   function objOf(p) { return p && Array.isArray(p.objetivos) ? p.objetivos : []; }
   function porcionesOf(p) { var n = Number(p && p.porciones); return n > 0 ? Math.round(n) : 0; }
@@ -2344,17 +2353,6 @@
   }
   function cutMin() { var m = /^(\d{1,2}):(\d{2})/.exec(String((data && data.catalog && data.catalog.hora_corte) || "18:00")); return m ? Number(m[1]) * 60 + Number(m[2]) : 18 * 60; }
   function cutLabel() { var c = cutMin(), h = Math.floor(c / 60), mi = c % 60; return (h % 12 || 12) + (mi ? ":" + (mi < 10 ? "0" : "") + mi : "") + (h < 12 ? " am" : " pm"); }
-  /** «hoy» antes de la hora de corte; después, «mañana». */
-  function hoy() { var n = mxNow(); return n == null || n < cutMin() ? "hoy" : "mañana"; }
-  function leftToCut() { var n = mxNow(); if (n == null) return ""; var d = cutMin() - n; if (d <= 0) return ""; var h = Math.floor(d / 60), m = d % 60; return (h ? h + " h " : "") + m + " min"; }
-  function hoyCountText() {
-    var n = products.filter(function (p) { return hasStock(p) && maxOf(p) > 0 && (!fl.obj || objOf(p).indexOf(fl.obj) >= 0); }).length;
-    return plural(n, "producto", "productos") + (fl.obj ? " de " + (OBJ_NAME[fl.obj] || "").toLowerCase() : "") + (hoy() === "hoy" ? " · pide antes de las " + cutLabel() : " · pide ahora y te llega mañana");
-  }
-  function hoyBoxHtml() {
-    var left = leftToCut();
-    return '<div class="hoybox">' + ICON_CLOCK + "<div>" + (left ? "<b>Pide en las próximas " + esc(left) + "</b><span>y te llega hoy en Toluca o Metepec. Lo ves llegar en el mapa.</span>" : "<b>Pide ahora y te llega mañana</b><span>en Toluca o Metepec. Lo ves llegar en el mapa.</span>") + "</div></div>";
-  }
   function statsHtml(p) {
     var n = porcionesOf(p); if (!n) return "";
     var g = protOf(p), w = weeksOf(p, stk.dias);
@@ -2382,7 +2380,7 @@
     if (!ids.length) return "";
     return '<div class="card"><h3 class="dsp" style="font-size:20px;margin:0 0 4px">Va bien con</h3>' + ids.map(function (id) {
       var z = byId[id];
-      return '<div class="vb"><button type="button" class="vph" data-act="open" data-id="' + esc(id) + '" aria-label="Ver ' + esc(z.name) + '" style="border:0;padding:0">' + photo(z) + '</button><div class="vtx"><b>' + esc(z.name) + "</b>" + money(yourPrice(z)) + (hasStock(z) ? " · te llega " + hoy() : "") + "</div>" +
+      return '<div class="vb"><button type="button" class="vph" data-act="open" data-id="' + esc(id) + '" aria-label="Ver ' + esc(z.name) + '" style="border:0;padding:0">' + photo(z) + '</button><div class="vtx"><b>' + esc(z.name) + "</b>" + money(yourPrice(z)) + "" + "</div>" +
         (cart[id] ? '<span class="pt">En tu pedido</span>' : '<button type="button" class="add" data-act="add" data-id="' + esc(id) + '">Agregar</button>') + "</div>";
     }).join("") + "</div>";
   }
@@ -2463,7 +2461,6 @@
     // 2.19.7 · Pre-entrenos: la cafeína por toma (solo informa; no gana el que trae más).
     if (tipo === "Pre-entrenos") rows.push(["Cafeína por toma", function (p) { var c = cafOf(p); return c == null ? 0 : c === 0 ? -1 : c; }, function (v) { return v > 0 ? Math.round(v) + " mg" : v < 0 ? "Sin estimulantes" : "Sin dato"; }, "none"]);
     rows.push(["Te dura", function (p) { return weeksOf(p, stk.dias); }, function (v) { return v ? (v < 1.5 ? Math.max(1, Math.round(v * 7)) + " días" : Math.round(v) + " sem") : "—"; }, "max"]);
-    rows.push(["Llega", function (p) { return hasStock(p) ? 2 : onOrder(p) ? 0 : 1; }, function (v) { return v === 2 ? (hoy() === "hoy" ? "Hoy" : "Mañana") : v === 1 ? "1 a 5 días" : "Sobre pedido"; }, "max"]);
     var n = ps.length;
     var hd = '<div class="r hd"><span class="l"></span>' + ps.map(function (p) {
       return '<span><span class="ph2">' + photo(p) + "</span><b>" + esc(p.name) + "</b>" + (p === win ? '<i class="win" style="font-style:normal">Rinde más</i>' : "") + "</span>";
@@ -2504,7 +2501,7 @@
    * «Cambiar» abre la lista de su tipo (primero lo que más rinde) y deja quitarlo. La razón y la
    * fuente se abren con «¿Por qué?». El total y «Agregar» solo cuentan lo que el cliente lleva.
    * 2.19.9 · Con base científica por objetivo:
-   *   - «¿Cómo lo armas?»: Básico (la base), Rendimiento (+ escalón 2) o Completo (+ escalón 3);
+   *   - «¿Cómo lo armas?»: Básico (la base), Con pre-entreno (+ escalón 2) o Completo (+ escalón 3);
    *     cualquier renglón se sigue agregando, cambiando o quitando.
    *   - Escalón 3 con varios opcionales: caseína antes de dormir (ganancia muscular y fuerza; ISSN
    *     2017) y beta-alanina (definición; ISSN 2015). En pérdida de peso la creatina pasa a «si
@@ -2589,7 +2586,8 @@
     if (slot === "Pre-entrenos") {
       // 2.19.9 · Psychopath lleva yohimbina (su ficha): se queda por decisión del dueño, con el aviso.
       var yoh = /psychopath/i.test(String(p.id || "") + " " + (p.name || ""));
-      return ["Su base es la cafeína: de 3 a 6 mg por kg de peso mejora el rendimiento. Este trae " + Math.round(cafOf(p) || 0) + " mg por toma (confirmada en su etiqueta o por la marca); no pases de 400 mg al día sumando café y bebidas. Si eres sensible a la cafeína, estás embarazada o tienes alguna condición de salud, consulta a tu médico antes." +
+      // 2.19.13 · Opción b del dueño (art. 21 del reglamento de publicidad): sin «más energía» ni «mejora el rendimiento».
+      return ["Lleva cafeína: este trae " + Math.round(cafOf(p) || 0) + " mg por toma (confirmada en su etiqueta o por la marca). En estudios se usan de 3 a 6 mg por kg de peso; no pases de 400 mg al día sumando café y bebidas. Si eres sensible a la cafeína, estás embarazada o tienes alguna condición de salud, consulta a tu médico antes." +
         (yoh ? " Este además lleva yohimbina, que tiene reportes de efectos adversos serios: consúltalo con tu médico antes de tomarlo." : ""), ["issnCaf", "fda"].concat(yoh ? ["yohim"] : [])];
     }
     if (slot === "Aminoácidos y recuperación") return ["Evidencia limitada: solos no se ha demostrado que construyan músculo; la proteína completa sí.", ["wolfe", "aisC"]];
@@ -2723,11 +2721,8 @@
     });
     return out;
   }
-  /** Lo elige el cliente: vale en «Mejor precio» y, si está en mano, también en «Te llega hoy». */
-  function stackChoose(slot, p) {
-    stk.inc[slot] = true; stk.pick["todo:" + slot] = p.id;
-    if (hasStock(p)) stk.pick["hoy:" + slot] = p.id; else stk.mode = "todo";
-  }
+  /** Lo elige el cliente. 2.19.14 · Un solo stack: «Mejor precio» con todo el catálogo. */
+  function stackChoose(slot, p) { stk.inc[slot] = true; stk.pick["todo:" + slot] = p.id; }
   /** Lo que cuesta al mes: precio ÷ semanas que dura × 4.35. */
   function perMonth(p) { var w = weeksOf(p, stk.dias); return w ? Math.round((yourPrice(p) / w) * 4.35) : 0; }
   var moneyMonth = function (c) { return new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", minimumFractionDigits: 0, maximumFractionDigits: 0 }).format((Number(c) || 0) / 100); };
@@ -2743,7 +2738,7 @@
       later: items.some(function (it) { return it.later; })
     };
   }
-  var stkShown = "hoy", stkSame = false, spickSlot = "";
+  var stkShown = "todo", stkSame = true, spickSlot = "";
   function saveStack() { try { localStorage.setItem("nova-stack", JSON.stringify({ v: 3, obj: stk.obj, dias: stk.dias, remind: stk.remind, gainer: stk.gainer, inc: stk.inc, pick: stk.pick })); } catch (e) {} }
   function openStack() { openX("stack"); renderStack(); }
   function srcLinks(keys) {
@@ -2751,10 +2746,11 @@
   }
   /** Para «Elige tu …», «+ Agregar» y «Quitar … del stack». */
   var SLOT_PICK = { "Proteínas": "proteína", "Ganadores de peso": "ganador", "Creatinas": "creatina", "Pre-entrenos": "pre-entreno", "Aminoácidos y recuperación": "BCAA o EAA", "Quemadores de grasa": "L-carnitina o CLA", "Caseína": "caseína", "Beta-alanina": "beta-alanina" };
-  var SLOT_ADD = { "Pre-entrenos": "Para entrenar con más energía", "Aminoácidos y recuperación": "Opcional · evidencia limitada", "Quemadores de grasa": "Opcional · evidencia limitada", "Caseína": "Opcional · antes de dormir", "Beta-alanina": "Opcional · para esfuerzos de 1 a 4 minutos", "Creatinas": "Si haces pesas · la báscula puede subir 1 a 2 kg por agua" };
+  var SLOT_ADD = { "Pre-entrenos": "Con la cafeína confirmada en su etiqueta", "Aminoácidos y recuperación": "Opcional · evidencia limitada", "Quemadores de grasa": "Opcional · evidencia limitada", "Caseína": "Opcional · antes de dormir", "Beta-alanina": "Opcional · para esfuerzos de 1 a 4 minutos", "Creatinas": "Si haces pesas · la báscula puede subir 1 a 2 kg por agua" };
   var SLOT_ORDER = { "Proteínas": "costo por 25 g de proteína", "Ganadores de peso": "costo por 1,000 kcal", "Creatinas": "costo por 5 g de creatina", "Pre-entrenos": "costo por toma", "Aminoácidos y recuperación": "costo por toma", "Quemadores de grasa": "costo al día", "Caseína": "costo por 25 g de proteína", "Beta-alanina": "costo por 4 g de beta-alanina" };
-  /** 2.19.9 · «¿Cómo lo armas?»: Básico = la base; Rendimiento = + escalón 2; Completo = todo. "" = a su manera. */
-  var STACK_LVL = [["basico", "Básico"], ["rendimiento", "Rendimiento"], ["completo", "Completo"]];
+  /** 2.19.9 · «¿Cómo lo armas?»: Básico = la base; Con pre-entreno = + escalón 2; Completo = todo. "" = a su manera.
+   *  2.19.13 · El nivel 2 se llamaba «Rendimiento»; el valor guardado sigue siendo "rendimiento". */
+  var STACK_LVL = [["basico", "Básico"], ["rendimiento", "Con pre\u2011entreno"], ["completo", "Completo"]];
   function stackLevel(all) {
     var at = function (e) { return all.filter(function (it) { return it.p && it.esc === e; }); };
     var on = function (xs) { return xs.every(function (it) { return it.on; }); }, off = function (xs) { return xs.every(function (it) { return !it.on; }); };
@@ -2768,23 +2764,13 @@
   }
   var cap = function (t) { t = String(t || ""); return t.charAt(0).toUpperCase() + t.slice(1); };
   function renderStack() {
-    var allH = stackItems("hoy"), allT = stackItems("todo");
-    var H = stackSummary(allH), T = stackSummary(allT);
-    var hAny = allH.some(function (it) { return it.p; }), tAny = allT.some(function (it) { return it.p; });
-    // Si lo que lleva ya está en mano y es lo mismo en los dos, se muestra un solo stack.
-    var same = H.items.length > 0 && T.items.length === H.items.length && H.items.every(function (it, i) { return T.items[i] && T.items[i].p.id === it.p.id; });
-    var mode = same ? "hoy" : !hAny ? "todo" : stk.mode === "todo" ? "todo" : "hoy";
-    var S = mode === "todo" ? T : H, all = mode === "todo" ? allT : allH;
-    stkShown = mode; stkSame = same;
+    // 2.19.14 · Un solo stack («Mejor precio»): todo el catálogo, primero lo que más rinde por toma.
+    var all = stackItems("todo"), S = stackSummary(all), tAny = all.some(function (it) { return it.p; });
+    stkShown = "todo"; stkSame = true;
     var seg = function (cls, list, cur, attr) { return '<div class="' + cls + '">' + list.map(function (o) { return '<button type="button" data-x="' + attr + '" data-v="' + o[0] + '" aria-pressed="' + (String(cur) === String(o[0])) + '">' + o[1] + "</button>"; }).join("") + "</div>"; };
     var monthText = function (X) { return X.month ? "≈ " + moneyMonth(X.month) + " al mes" + (X.noData ? " + " + plural(X.noData, "producto", "productos") + " sin dato" : "") : "Duración: falta dato"; };
-    var pick = function (m, X, any, title, note) {
-      return '<button type="button" data-x="mode" data-v="' + m + '" aria-pressed="' + (mode === m) + '"' + (any ? "" : " disabled") + ">" +
-        "<b>" + title + "</b><strong>" + (X.items.length ? money(X.total) : "—") + "</strong><small>" + (!any ? "Nada en mano para este objetivo" : X.items.length ? esc(monthText(X)) : "Agrega al menos uno") + "</small><small>" + note + "</small></button>";
-    };
     var none = function (it) {
-      return '<div class="stk stk-none"><span>No tenemos ' + esc(SLOT_NONE[it.slot] || it.slot.toLowerCase()) + (mode === "hoy" ? " en mano." : " en el catálogo.") + "</span>" +
-        (mode === "hoy" && tAny ? ' <button type="button" class="linkbtn" data-x="mode" data-v="todo">Ver en «Mejor precio»</button>' : "") + "</div>";
+      return '<div class="stk stk-none"><span>No tenemos ' + esc(SLOT_NONE[it.slot] || it.slot.toLowerCase()) + " en el catálogo.</span></div>";
     };
     var add = function (it) {
       var name = SLOT_PICK[it.slot] || it.slot;
@@ -2837,24 +2823,19 @@
         '<p class="stk-def">' + (stk.gainer ? "Va un ganador en lugar de la proteína (nunca los dos)." : "Si te cuesta, un ganador reemplaza a la proteína (nunca los dos).") + "</p>" : "") +
       "</div>" +
       '<div class="card stk2">' +
-      (!hAny && !tAny ? '<p style="color:var(--muted)">Ahora no tenemos productos para este objetivo. Escríbenos por WhatsApp y te armamos uno.</p>' :
-        (same ? '<p class="stk-same">' + ICON_BOLT + "Todo tu stack está en mano: te llega " + hoy() + ".</p>" :
-          '<div class="stkpick" role="group" aria-label="Elige tu stack">' +
-            pick("hoy", H, hAny, "Te llega " + hoy(), "Solo lo que está en mano") +
-            pick("todo", T, tAny, "Mejor precio", "Todo el catálogo · 1 a 5 días") + "</div>") +
-        '<p class="sec" style="margin:14px 0 8px">¿Cómo lo armas?</p>' + seg("seglvl", STACK_LVL, lvl, "lvl") +
+      (!tAny ? '<p style="color:var(--muted)">Ahora no tenemos productos para este objetivo. Escríbenos por WhatsApp y te armamos uno.</p>' :
+        '<p class="sec" style="margin:0 0 8px">¿Cómo lo armas?</p>' + seg("seglvl", STACK_LVL, lvl, "lvl") +
         '<p class="stk-def">' + esc(LVL_TXT[lvl] || LVL_TXT[""]) + "</p>" +
         '<p class="stk-esc">La base</p>' +
         base.map(row).join("") +
         (extra.length ? '<p class="stk-esc e3">Puedes sumar</p>' + extra.map(row).join("") : "")) + "</div>" +
-      (hAny || tAny ? '<div class="card stk3">' +
+      (tAny ? '<div class="card stk3">' +
         (dias ? '<label class="stk-dias">Entrenas <select id="stk-dias" aria-label="Días que entrenas a la semana">' + [3, 4, 5, 6].map(function (d) { return '<option value="' + d + '"' + (stk.dias === d ? " selected" : "") + ">" + d + "</option>"; }).join("") + "</select> días a la semana</label>" : "") +
         '<div class="row" style="padding-top:0"><span>Total a pagar</span><b style="font-size:22px">' + (n ? money(S.total) : "—") + "</b></div>" +
         (n && S.month ? '<div class="row"><span>Te cuesta al mes</span><b>' + esc(monthText(S)) + "</b></div>" : "") +
         durHtml +
-        (S.later ? '<p class="pt" style="margin-top:8px;line-height:1.45">Lleva productos bajo pedido: llegan en 1 a 5 días hábiles y todo tu pedido se envía por paquetería.</p>' : "") +
         (n ? '<label class="remind" style="margin-top:10px"><input type="checkbox" id="stk-remind"' + (stk.remind ? " checked" : "") + '><span><b>Avísame antes de que se acabe</b><span>Al terminar te pedimos tu correo y te escribimos 5 días antes. Lo apagas cuando quieras.</span></span></label>' +
-          '<button type="button" class="cta full" data-x="addall" style="margin-top:12px">Agregar ' + (n === 1 ? "al pedido" : "los " + n) + (S.later ? " · llega en 1 a 5 días" : hoy() === "hoy" ? " · te llega hoy" : " · te llega mañana") + "</button>"
+          '<button type="button" class="cta full" data-x="addall" style="margin-top:12px">Agregar ' + (n === 1 ? "al pedido" : "los " + n) + "</button>"
           : '<p class="pt">Agrega al menos un producto.</p>') + "</div>" : "") +
       '<p class="legal">En cada lugar va primero lo que más rinde por lo que importa en su tipo (25 g de proteína, 5 g de creatina o una toma).</p>' +
       // 2.19.9 · Leyenda que pidió el dueño.
@@ -2871,13 +2852,13 @@
     var name = SLOT_PICK[slot] || slot, cur = it.on ? it.p.id : "";
     $("spick").innerHTML = '<div class="dim" data-sp="close"></div><div class="panel" role="dialog" aria-modal="true" aria-labelledby="sp-t"><div class="handle"></div>' +
       '<div class="head"><b id="sp-t">Elige tu ' + esc(name) + '</b><button class="xbtn" type="button" data-sp="close" aria-label="Cerrar">' + ICON_X + "</button></div>" +
-      '<p class="sp-sub">' + plural(it.list.length, "opción", "opciones") + (lm === "todo" ? " en todo el catálogo" : " en mano") + ". " +
+      '<p class="sp-sub">' + plural(it.list.length, "opción", "opciones") + " en todo el catálogo. " +
         (slot === "Proteínas" && stkDeficit() ? "Primero la que menos calorías trae por 25 g de proteína; si empatan, la más barata." : "Primero lo que más rinde (" + esc(SLOT_ORDER[slot] || "costo por toma") + ").") + "</p>" +
       '<div class="fbody">' + it.list.map(function (p) {
         var on = p.id === cur, w = weeksOf(p, stk.dias), met = stackMetricText(p, slot);
         return '<button type="button" class="sp-opt' + (on ? " on" : "") + '" data-sp="pick" data-id="' + esc(p.id) + '" aria-pressed="' + on + '">' +
           '<span class="vph">' + photo(p) + '</span><span class="sp-tx"><b>' + esc(p.name) + "</b><small>" + esc(met ? [met, w ? "te dura " + weeksText(w) : ""].filter(Boolean).join(" · ") : "Aún sin dato para comparar") + "</small>" +
-          (lm === "todo" ? "<small>" + (hasStock(p) ? "En mano" : "Bajo pedido · 1 a 5 días") + "</small>" : "") + "</span>" +
+          "</span>" +
           '<span class="sp-pr"><b>' + money(yourPrice(p)) + "</b>" + (on ? ICON_CHECK : "") + "</span></button>";
       }).join("") + "</div>" +
       (it.on ? '<button class="ghost" type="button" data-sp="off" style="margin-top:10px">Quitar ' + esc(name) + " del stack</button>" : "") + "</div>";
@@ -2895,7 +2876,7 @@
     var a = b.getAttribute("data-sp");
     if (a === "pick") {
       var id = b.getAttribute("data-id"), p = products.filter(function (x) { return x.id === id; })[0];
-      if (p) { if (stkShown === "hoy" && !stkSame) { stk.inc[spickSlot] = true; stk.pick["hoy:" + spickSlot] = p.id; } else stackChoose(spickSlot, p); saveStack(); }
+      if (p) { stackChoose(spickSlot, p); saveStack(); }
     }
     if (a === "off") { stk.inc[spickSlot] = false; saveStack(); }
     back();
@@ -2908,12 +2889,11 @@
     if (x === "drop") { var i = cmp.indexOf(b.getAttribute("data-id")); if (i >= 0) cmp.splice(i, 1); renderCmpFab(); return renderCompare(); }
     if (x === "obj") { if (STACK_OBJ.indexOf(v) >= 0) stk.obj = v; saveStack(); return renderStack(); }
     if (x === "gainer") { stk.gainer = v === "si"; saveStack(); return renderStack(); }
-    if (x === "mode") { stk.mode = v === "todo" ? "todo" : "hoy"; return renderStack(); }
     if (x === "chg") return openPick(v);
     if (x === "inc") { stk.inc[v] = true; saveStack(); return renderStack(); }
     if (x === "lvl") { if (STACK_LVL.some(function (o) { return o[0] === v; })) stackSetLevel(v); saveStack(); return renderStack(); }
     if (x === "addall") {
-      // Lo que se ve en pantalla («Te llega hoy» o «Mejor precio»), solo lo que el cliente lleva.
+      // Lo que se ve en pantalla, solo lo que el cliente lleva.
       var its = stackSummary(stackItems(stkShown)).items, flav = "";
       its.forEach(function (it) { if (!cart[it.p.id]) { cart[it.p.id] = 1; if (needsFlavor(it.p)) flav = it.p.id; } });
       save(); renderBar();
@@ -2960,8 +2940,8 @@
   // --- entradas desde la portada (#hoy, #obj=masa, #stack, #p=ID) y el correo (?add=ID:2,ID:1)
   function applyEntry() {
     var h = String(location.hash || "").replace(/^#/, ""), m;
-    if (h === "hoy") fl.avail = true;
-    if ((m = /^obj=([a-z]+)$/.exec(h)) && OBJ_NAME[m[1]]) { fl.obj = m[1]; fl.avail = products.some(hasStock); }
+    // 2.19.14 · «#hoy» (enlaces viejos) abre el catálogo completo.
+    if ((m = /^obj=([a-z]+)$/.exec(h)) && OBJ_NAME[m[1]]) fl.obj = m[1];
     var add = String(params.get("add") || ""), n = 0;
     add.split(",").slice(0, 20).forEach(function (part) {
       var mm = /^([A-Za-z0-9_.:-]{1,80}):(\d{1,3})$/.exec(part.trim()); if (!mm) return;
@@ -2985,42 +2965,35 @@
   /** 2.17.2 · Precio de cada opción de envío y total a pagar (con envío) en la tarjeta de envío. */
   function renderShipping(t) {
     var q = t.q, zb = $("zones");
+    // 2.19.14 · La entrega local solo aparece cuando se puede (todo el pedido está en la tienda); si no, solo paquetería.
+    var pm = envioPromo(), freeTxt = pm ? "Promoción desde " + pesos(pm.min) + " en productos, hasta el " + fechaLarga(pm.hasta) + "." : "Tu pedido es de " + pesos(envioGratis()) + " o más.";
+    var keys = Object.keys(ZONES).filter(function (k) { return k !== "local" || q.immediate; });
+    var falta = pm && !q.freeShipping && q.productsTotal < pm.min ? pm.min - q.productsTotal : 0;
     if (zb) zb.innerHTML = q.freeShipping
-      ? '<div class="pay ship on free"><span>Tu envío es gratis<small>Tu pedido es de ' + pesos(envioGratis()) + " o más. Elige cómo lo recibes:</small></span><b class=\"zp\">Gratis</b></div>" +
-        '<div class="opts freemode" role="radiogroup" aria-label="Cómo recibes tu pedido">' +
-        [["paqueteria", "Por paquetería a tu domicilio", "3 a 5 días hábiles · pago por adelantado"], ["local", "Entrega local", q.immediate ? "En menos de 24 horas · en el lugar que elijas" : LOCAL_ONLY_IMM]].map(function (o) {
-          var off = o[0] === "local" && !q.immediate, on = deliveryMode(q) === o[0];
-          return '<label class="opt' + (on ? " on" : "") + (off ? " off" : "") + '"><input type="radio" name="freemode" data-act="freemode" value="' + o[0] + '"' + (on ? " checked" : "") + (off ? " disabled" : "") + "><span>" + o[1] + "<small>" + o[2] + "</small></span></label>";
-        }).join("") + "</div>" + (deliveryMode(q) === "local" ? lugaresHtml() : "")
-      : Object.keys(ZONES).map(function (k) {
-          var z = zoneInfo(k, q.immediate), off = k === "local" && !q.immediate, on = q.zone === k, cost = z.cost();
-          return '<label class="pay ship' + (on ? " on" : "") + (off ? " off" : "") + '"><input type="radio" name="zone" data-act="zone" value="' + k + '"' + (on ? " checked" : "") + (off ? " disabled" : "") + "><span>" + esc(z.title) + "<small>" + esc(z.sub) + '</small></span><b class="zp">' + (off ? "" : cost ? "+" + pesos(cost) + " MXN" : "Sin costo") + "</b></label>" +
+      ? '<div class="pay ship on free"><span>Tu envío es gratis<small>' + esc(freeTxt) + (q.immediate ? " Elige cómo lo recibes:" : "") + '</small></span><b class="zp">Gratis</b></div>' +
+        (q.immediate ? '<div class="opts freemode" role="radiogroup" aria-label="Cómo recibes tu pedido">' +
+        [["paqueteria", "Por paquetería", "A tu domicilio, a todo México"], ["local", "Entrega local", "Toluca y Metepec, en el lugar que elijas"]].map(function (o) {
+          var on = deliveryMode(q) === o[0];
+          return '<label class="opt' + (on ? " on" : "") + '"><input type="radio" name="freemode" data-act="freemode" value="' + o[0] + '"' + (on ? " checked" : "") + "><span>" + o[1] + "<small>" + o[2] + "</small></span></label>";
+        }).join("") + "</div>" : "") + (deliveryMode(q) === "local" ? lugaresHtml() : "")
+      : (falta ? '<p class="hint" style="margin:0 2px 10px">Te faltan <b>' + money(falta) + "</b> para tu envío gratis (hasta el " + esc(fechaLarga(pm.hasta)) + ").</p>" : "") +
+        keys.map(function (k) {
+          var z = zoneInfo(k, q.immediate), on = q.zone === k, cost = z.cost();
+          return '<label class="pay ship' + (on ? " on" : "") + '"><input type="radio" name="zone" data-act="zone" value="' + k + '"' + (on ? " checked" : "") + "><span>" + esc(z.title) + "<small>" + esc(z.sub) + '</small></span><b class="zp">' + (cost ? "+" + pesos(cost) + " MXN" : "Sin costo") + "</b></label>" +
             (k === "local" && on ? lugaresHtml() : "");
         }).join("");
-    // Pago al entregar solo con entrega local.
-    var cod = codAllowed(q);
-    Array.prototype.forEach.call(document.querySelectorAll('input[name="pay"]'), function (inp) {
-      if (COD.indexOf(inp.value) < 0) return;
-      var lab = inp.closest(".pay"); inp.disabled = !cod; if (lab) lab.classList.toggle("off", !cod);
-      var note = lab && lab.querySelector(".codnote");
-      if (!cod && lab && !note) lab.querySelector("span").insertAdjacentHTML("beforeend", '<small class="codnote">Solo con entrega local</small>');
-      if (cod && note) note.remove();
-      if (!cod && inp.checked) { inp.checked = false; contact.pay = ""; lab && lab.classList.remove("on"); }
-    });
   }
   /** 2.17.6 · Entrega estimada según el envío elegido. */
-  function deliveryEta(q) {
-    var m = deliveryMode(q);
-    return m === "local" ? "En menos de 24 horas" : m === "paqueteria" ? "3 a 5 días hábiles después de confirmar tu pago" : DELIVERY;
-  }
+  function deliveryEta() { return DELIVERY; }
   /**
    * 2.17.6 · Barra de beneficios: las metas de descuento por volumen y el envío gratis en una sola
    * línea (los puntos van a la misma distancia; el avance se llena por tramos).
    */
   function benefitsHtml(q) {
     var steps = [{ min: 500000, txt: "3 %" }, { min: 1000001, txt: "8.5 %" }, { min: 1500001, txt: "15 %" }];
-    var gr = envioGratis(), merged = false;
-    steps.forEach(function (st) { if (Math.abs(st.min - gr) <= 100) { st.min = Math.max(st.min, gr); st.txt += " + envío gratis"; merged = true; } });
+    // 2.19.14 · Con la promoción de envío vigente, la barra solo muestra los descuentos (el envío ya es gratis).
+    var gr = envioPromo() ? 0 : envioGratis(), merged = !gr;
+    steps.forEach(function (st) { if (gr && Math.abs(st.min - gr) <= 100) { st.min = Math.max(st.min, gr); st.txt += " + envío gratis"; merged = true; } });
     if (!merged) steps.push({ min: gr, txt: "Envío gratis" });
     steps.sort(function (a, z) { return a.min - z.min; });
     // Cada meta está al centro de su columna; la barra va del borde izquierdo a la última meta.
@@ -3082,7 +3055,7 @@
       return;
     }
     if (step === 2) return renderPay(t, l);
-    // 2.18.13 · Todo de entrega inmediata: ya queda elegida la entrega local (sin costo) con los lugares a la vista.
+    // 2.18.13 · Si todo el pedido está en la tienda, ya queda elegida la entrega local (sin costo) con los lugares a la vista.
     if (t.q.immediate && !t.q.freeShipping && !contact.zone) { contact.zone = "local"; lugarOpen = !contact.lugar; t = totals(); }
     if (t.q.immediate && t.q.freeShipping && !contact.freeMode) { contact.freeMode = "local"; lugarOpen = !contact.lugar; t = totals(); }
     if (!t.q.immediate && (contact.zone === "local" || !contact.zone)) { contact.zone = "paqueteria"; t = totals(); }
@@ -3139,9 +3112,8 @@
   }
   function renderPay(t, l) {
     var html = '<div class="top"><button type="button" id="back">' + CHEV_L + 'Entrega</button><h2>Tu pedido</h2></div>';
-    // 2.18.21 · Con entrega local, primero los pagos al recibir (lo más común); con paquetería, los de antes.
-    var payOrder = codAllowed(totals().q) ? ["efectivo", "tarjeta_entrega", "tarjeta_linea", "transferencia"] : ["tarjeta_linea", "transferencia", "efectivo", "tarjeta_entrega"];
-    var paysSorted = PAYS.slice().sort(function (a, b) { return payOrder.indexOf(a[0]) - payOrder.indexOf(b[0]); });
+    // 2.19.14 · Todo por adelantado: tarjeta en línea o transferencia.
+    var paysSorted = PAYS.slice();
     html += '<h3 class="sec" style="margin-top:4px">¿Cómo pagas?</h3><div class="card">' + paysSorted.map(function (o) {
         return '<label class="pay' + (contact.pay === o[0] ? " on" : "") + '"><input type="radio" name="pay" data-act="pay" value="' + o[0] + '"' + (contact.pay === o[0] ? " checked" : "") + "><span>" + esc(o[1]) + "<small>" + esc(o[2]) + "</small></span></label>";
       }).join("") + '<div id="payemail">' + (contact.pay === "tarjeta_linea" && !emailOk(contact.email) && link().general ? field("email", "Tu correo *", "email", "email", "email", 120, "nombre@correo.com") + '<p class="hint">Ahí te llega la liga para pagar con tarjeta.</p>' : "") + "</div></div>" +
@@ -3151,7 +3123,8 @@
       '<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg><span>Originales y sellados. Cambio sin costo si llega dañado o equivocado.</span></li>' +
       '<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.6A8.4 8.4 0 1 1 21 11.5z"/></svg><span>No se cobra nada ahora: te confirmamos existencia y total por WhatsApp.</span></li></ul>' +
       '<div class="card terms"><h3 class="tt">Términos del pedido</h3><ul class="tsum">' +
-      "<li>Entrega local: solo con productos de entrega inmediata, en menos de 24 h y sin costo. Productos sobre pedido: solo por paquetería, 3 a 5 días hábiles después de tu pago.</li>" +
+      "<li>Pago por adelantado. Entrega en " + DELIVERY + ", local o por paquetería.</li>" +
+      (envioPromo() ? "<li>Envío gratis desde " + pesos(envioPromo().min) + " en productos (ya con descuentos), local o por paquetería, hasta el " + fechaLarga(envioPromo().hasta, true) + ".</li>" : "") +
       "<li>Revisa tu pedido al recibirlo: faltantes o daños, avísanos en 48 h con foto.</li>" +
       "<li>No aceptamos devoluciones de productos abiertos o sin sello.</li>" +
       "<li>Los datos de los productos son de referencia (vale lo que diga su etiqueta) y las sugerencias no son consejo médico ni nutricional.</li></ul>" +
@@ -3226,13 +3199,15 @@
     var li = function (t, d) { return "<li><b>" + t + "</b> " + d + "</li>"; };
     return "<ol>" +
       li("Precios y existencias.", "Precios en pesos mexicanos. Tu pedido es una solicitud: confirmamos existencia, precio final y total a pagar en tu orden de compra por WhatsApp (" + esc(wa) + ") antes de cualquier cobro. Respondemos el mismo día hábil; los pedidos que llegan después de las 18:00 h o en fin de semana se confirman el siguiente día hábil.") +
-      li("Tiempo de entrega.", "De 1 a 5 días hábiles según la disponibilidad de cada producto en almacén. Son días hábiles de lunes a viernes, sin días festivos; los pedidos confirmados después de las 18:00 h o en fin de semana cuentan desde el siguiente día hábil. Si un producto es sobre pedido y tarda más, te avisamos antes de surtir.") +
-      li("Entrega local (sin costo).", "Solo para pedidos en los que todos los productos son de entrega inmediata: se entrega en menos de 24 horas y sin costo. Si tu pedido lleva algún producto sobre pedido, se envía por paquetería. Se entrega en uno de estos lugares: " + lugares().join(", ") + ". Te confirmamos día y hora por WhatsApp.") +
+      li("Tiempo de entrega.", "De 3 a 5 días hábiles a partir de que se confirma tu pago, en entrega local o por paquetería. Son días hábiles de lunes a viernes, sin días festivos; los pagos confirmados después de las 18:00 h o en fin de semana cuentan desde el siguiente día hábil. Si un producto es sobre pedido y tarda más, te lo decimos antes de cobrarte.") +
+      li("Entrega local (sin costo).", "En Toluca y Metepec, cuando tenemos en la tienda todos los productos de tu pedido; si no, tu pedido se envía por paquetería. Se entrega en uno de estos lugares: " + lugares().join(", ") + ". Te confirmamos día y hora por WhatsApp.") +
       li("Envío por paquetería (" + pesos(envioForaneo()) + ").", "A todo México, de 3 a 5 días hábiles a partir de que se confirma tu pago. El tiempo de la paquetería puede variar en zonas extendidas.") +
       li("Envío sin costo.", "En pedidos con subtotal de productos desde " + pesos(envioGratis()) + ", local o por paquetería. Gimnasios con pedidos desde $15,000: entrega directa en sus instalaciones dentro de la cobertura local.") +
+      // 2.19.14 · Promoción de temporada con sus condiciones y vigencia (LFPC, art. 48).
+      (envioPromo() ? li("Promoción de envío gratis.", "Del " + (envioPromo().inicio ? fechaLarga(envioPromo().inicio) : "") + " al " + fechaLarga(envioPromo().hasta, true) + " (hora del centro de México), el envío es sin costo, local o por paquetería a todo México, en pedidos desde " + pesos(envioPromo().min) + " en productos, ya con descuentos y sin contar el envío. Aplica en todo el catálogo y se puede usar junto con el precio stack y los descuentos por volumen. El tiempo de entrega es el mismo: de 3 a 5 días hábiles a partir de que se confirma tu pago.") : "") +
       li("Descuentos por volumen.", "Sobre el subtotal de productos: 3 % desde $5,000, 8.5 % desde $10,001 y 15 % desde $15,001. No se acumulan con otras promociones: si tu pedido califica a dos, se aplica la que te da más. Cada producto tiene un precio mínimo: si un descuento lo rebasa, se ajusta y lo verás en tu resumen. El envío no tiene descuento.") +
       (link().general ? li("Precio stack.", "Por cada proteína o ganador de peso más una creatina en el mismo pedido, un pre-entreno lleva 15 % menos, sin bajar de su precio mínimo. Aplica por pieza a pre-entrenos completos del catálogo (no a ingredientes sueltos como beta-alanina o citrulina), y no se acumula con los descuentos por volumen: se aplica el que te da más.") : "") +
-      li("Pago.", "Con envío por paquetería, incluido el envío gratis por paquetería, el pago es por adelantado (tarjeta en línea con Mercado Pago o transferencia) y el pedido se surte al confirmarse. Con envío local también puedes pagar en efectivo o con tarjeta al recibir.") +
+      li("Pago.", "Por adelantado, con tarjeta en línea (Mercado Pago) o transferencia, después de que te confirmamos existencia y total. El pedido se surte al confirmarse tu pago, también con entrega local.") +
       li("Recepción, cambios y devoluciones.", "Revisa tu pedido al recibirlo. Faltantes, productos dañados o equivocados se reportan por WhatsApp dentro de las 48 horas siguientes, con foto; se cambian sin costo. No aceptamos devoluciones de productos abiertos o sin sello.") +
       li("Facturación.", "Si necesitas factura, indícalo en Comentarios con tus datos fiscales; se emite con la fecha del pago.") +
       li("Suplementos alimenticios.", "Los suplementos alimenticios no son medicamentos. El consumo de este producto es responsabilidad de quien lo recomienda y de quien lo usa. Vendemos productos originales, sellados y con su etiqueta de fábrica.") +
@@ -3243,9 +3218,7 @@
   var STATES = ["Aguascalientes", "Baja California", "Baja California Sur", "Campeche", "Chiapas", "Chihuahua", "Ciudad de México", "Coahuila", "Colima", "Durango", "Estado de México", "Guanajuato", "Guerrero", "Hidalgo", "Jalisco", "Michoacán", "Morelos", "Nayarit", "Nuevo León", "Oaxaca", "Puebla", "Querétaro", "Quintana Roo", "San Luis Potosí", "Sinaloa", "Sonora", "Tabasco", "Tamaulipas", "Tlaxcala", "Veracruz", "Yucatán", "Zacatecas"];
   var PAYS = [
     ["tarjeta_linea", "Tarjeta en línea (Mercado Pago)", "Al confirmar tu pedido te mandamos la liga para pagar con tarjeta de crédito o débito."],
-    ["tarjeta_entrega", "Tarjeta al entregar", "Pagas con terminal al recibir tu pedido."],
-    ["transferencia", "Transferencia", "Te mandamos los datos al confirmar tu pedido."],
-    ["efectivo", "Efectivo al entregar", "Pagas al recibir tu pedido."]
+    ["transferencia", "Transferencia", "Te mandamos los datos al confirmar tu pedido."]
   ];
   var ADDR = ["street", "col", "addr2", "city", "cp", "state"];
   /** Revisa la dirección: obligatoria con el enlace general; con el personal, completa si se llena. */
@@ -3292,7 +3265,7 @@
   function missing2() {
     var t = totals(), pc = document.querySelector('input[name="pay"]'); pc = pc && pc.closest(".card");
     if (!contact.pay) return { el: pc, msg: "Elige cómo vas a pagar." };
-    if (COD.indexOf(contact.pay) >= 0 && !codAllowed(t.q)) return { el: pc, msg: "Con paquetería el pago es por adelantado: elige tarjeta en línea o transferencia." };
+    if (COD.indexOf(contact.pay) >= 0 && !codAllowed(t.q)) return { el: pc, msg: "El pago es por adelantado: elige tarjeta en línea o transferencia." };
     if (needEmail() && !emailOk(contact.email)) return { el: $("c-email") || pc, msg: "Escribe tu correo: ahí te llega la liga para pagar con tarjeta." };
     if (!window._termsAccepted) return { el: document.querySelector(".accept"), msg: "Acepta los términos para enviar tu pedido." };
     return null;
@@ -3342,9 +3315,9 @@
     if (t.q.freeShipping && !contact.freeMode) return showErr("Elige cómo recibes tu pedido: por paquetería o envío local.");
     if (deliveryMode(t.q) === "local" && lugares().indexOf(contact.lugar) < 0) { lugarOpen = true; renderReviewTotals(); return showErr("Elige el lugar de entrega del envío local."); }
     if (!contact.pay) return showErr("Elige cómo vas a pagar.");
-    // Pago al entregar solo con entrega local; fuera de la cobertura (paquetería), por adelantado.
+    // 2.19.14 · Todo por adelantado.
     if (COD.indexOf(contact.pay) >= 0 && !codAllowed(t.q))
-      return showErr("Con envío por paquetería el pago es por adelantado: elige tarjeta en línea o transferencia.");
+      return showErr("El pago es por adelantado: elige tarjeta en línea o transferencia.");
     var tsAnswer = "";
     if (TURNSTILE_SITE_KEY && !demo) {
       try { tsAnswer = window.turnstile && tsWidget !== null ? window.turnstile.getResponse(tsWidget) || "" : ""; } catch (e) {}
@@ -3372,7 +3345,7 @@
     // 2.19.9 · Precio stack: [promo:stack~idProducto~piezas~centavosPorPieza] (la app lo valida y separa el renglón).
     var promo = t.q.promo && t.q.promo.amount > 0 ? t.q.promo : null;
     var promoTag = promo ? promo.units.map(function (u) { return "[promo:stack~" + String(u.p.id).replace(/[\]~|\[]/g, "") + "~" + u.qty + "~" + u.off + "]"; }).join("") : "";
-    var promoTxt = promo ? "Precio stack: -" + money(promo.amount) + " (15 % en pre-entreno: " + promo.units.map(function (u) { return u.qty + "x " + String(u.p.name || "").replace(/[|\[\]]/g, " "); }).join(", ") + ")" : ""; var dm = deliveryMode(t.q); var zoneLbl = (t.q.freeShipping ? "Envío gratis " + (dm === "local" ? "local" : "por paquetería") + " (pedido desde " + money(envioGratis()) + ")" : zoneInfo(dm, t.q.immediate) ? zoneInfo(dm, t.q.immediate).title + " (" + zoneInfo(dm, t.q.immediate).sub.split(" · ")[0] + ")" : "") + (dm === "local" && contact.lugar ? " · Lugar de entrega: " + contact.lugar : "");
+    var promoTxt = promo ? "Precio stack: -" + money(promo.amount) + " (15 % en pre-entreno: " + promo.units.map(function (u) { return u.qty + "x " + String(u.p.name || "").replace(/[|\[\]]/g, " "); }).join(", ") + ")" : ""; var dm = deliveryMode(t.q); var pmN = envioPromo(), byPromo = !!pmN && t.q.subtotal < envioGratis(); var zoneLbl = (t.q.freeShipping ? "Envío gratis " + (dm === "local" ? "local" : "por paquetería") + (byPromo ? " (promoción desde " + money(pmN.min) + " en productos, hasta el " + fechaLarga(pmN.hasta, true) + ")" : " (pedido desde " + money(envioGratis()) + ")") : zoneInfo(dm, t.q.immediate) ? zoneInfo(dm, t.q.immediate).title + " (" + zoneInfo(dm, t.q.immediate).sub.split(" · ")[0] + ")" : "") + (dm === "local" && contact.lugar ? " · Lugar de entrega: " + contact.lugar : "");
     // 2.18.15 · Punto exacto que fijó en el mapa (solo envío local): la app lo usa para el reparto en vivo.
     var geoTag = dm === "local" && pinGeo() ? "[geo:" + pinGeo()[0].toFixed(6) + "," + pinGeo()[1].toFixed(6) + "]" : "";
     var envTag = "[envio:" + (dm === "local" || dm === "paqueteria" ? dm : "") + "~" + (dm === "local" ? String(contact.lugar || "").replace(/[\]~|\[]/g, " ").trim() : "") + "~" + (t.q.freeShipping ? 0 : Math.round(t.q.shippingCost || 0)) + "~" + (t.q.freeShipping ? 1 : 0) + "]";
@@ -3410,10 +3383,9 @@
     var q = t.q, z = zoneInfo(q.zone, q.immediate), box = $("confirm");
     var row = function (a, b, cls) { return '<div class="row' + (cls ? " " + cls : "") + '"><span>' + a + "</span><b>" + b + "</b></div>"; };
     var mode = deliveryMode(q);
-    var shipNote = mode === "local" && q.immediate
-      ? "<b>Entrega inmediata sin costo:</b> en <b>" + esc(contact.lugar || "el lugar elegido") + "</b>, en menos de 24 horas. Te confirmamos la hora por WhatsApp."
-      : mode === "local"
-      ? "<b>" + (q.freeShipping ? "Envío local gratis" : "Envío local") + ":</b> en <b>" + esc(contact.lugar || "el lugar elegido") + "</b>, en menos de 72 horas hábiles, entrega sujeta a disponibilidad del producto en almacén. Te confirmamos día y hora por WhatsApp."
+    // 2.19.14 · Local o paquetería: de 3 a 5 días hábiles desde el pago, y todo por adelantado.
+    var shipNote = mode === "local"
+      ? "<b>Entrega local sin costo:</b> en <b>" + esc(contact.lugar || "el lugar elegido") + "</b>, de 3 a 5 días hábiles a partir de que se confirma tu pago (por adelantado: tarjeta en línea o transferencia). Te confirmamos día y hora por WhatsApp."
       : "<b>" + (q.freeShipping ? "Envío gratis por paquetería" : "Envío por paquetería") + ":</b> de 3 a 5 días hábiles a partir de que se confirma tu pago (por adelantado: tarjeta en línea o transferencia).";
     box.innerHTML = '<div class="dim" data-cf="no"></div><div class="panel" role="dialog" aria-modal="true" aria-labelledby="cf-t"><div class="handle"></div>' +
       '<div class="head"><b id="cf-t">Confirma tu pedido</b><button class="xbtn" type="button" data-cf="no" aria-label="Cerrar">' + ICON_X + "</button></div>" +
@@ -3451,7 +3423,7 @@
       '<div class="card done"><div class="ok">' + ICON_CHECK + "</div><h2>¡Pedido enviado!</h2>" +
       "<p>" + plural(t.pieces, "pieza", "piezas") + " · total estimado " + money(t.q.total) + ".<br>Lo revisamos y te confirmamos tu pedido por WhatsApp, con su folio y el enlace para seguirlo." +
       (payOnline ? "<br>Ahí mismo vas a poder pagar con tarjeta (Mercado Pago)." : "") +
-      (payKind === "efectivo" ? "<br><b>Pagas en efectivo al recibir tu pedido.</b> No necesitas pagar antes." : payKind === "tarjeta_entrega" ? "<br><b>Pagas con tarjeta (terminal) al recibir tu pedido.</b> No necesitas pagar antes." : "") + "</p>" +
+      (payKind === "transferencia" ? "<br>Ahí mismo te mandamos los datos para la transferencia." : "") + "</p>" +
       '<div class="code">' + esc(r.code) + '</div><p style="font-size:13px">Tu código de pedido</p></div>' +
       remindHtml(t, sentEmail) +
       (waUrl ? '<a class="cta full" href="' + esc(waUrl) + '" target="_blank" rel="noopener">Avisar por WhatsApp</a>' : "") +
@@ -3564,8 +3536,6 @@
     load();
     loadMe();
     Object.keys(cart).forEach(function (id) { if (!byId[id]) delete cart[id]; else cart[id] = Math.min(cart[id], maxOf(byId[id])); }); var lk = link(); const ttlH = Number(lk.token_ttl_hours || 12); const expMs = lk.expires_at ? Date.parse(lk.expires_at) : ((Date.parse(lk.updated_at || lk.created_at || "") || Date.now()) + ttlH * 3600000); const remMs = expMs - Date.now(); if (remMs <= 0) { window._tokExpired = true; var waNum = String((d.catalog && d.catalog.whatsapp) || "").replace(/[^0-9]/g, ""); var waUrl = "https://wa.me/" + (waNum.length >= 10 ? (waNum.length === 10 ? "52" + waNum : waNum) : "") + "?text=" + encodeURIComponent("Hola, mi enlace de pedido expiró tras sus " + ttlH + " horas de vigencia. ¿Me lo pueden renovar desde la app?"); $("main").innerHTML = '<div class="card hero"><h1>Enlace expirado</h1><p>Este enlace ha expirado tras sus ' + ttlH + ' horas de vigencia.</p><a class="btn" href="' + waUrl + '" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:12px;padding:10px 16px;border-radius:10px;background:#25D366;color:#fff;font-weight:700;text-decoration:none">Contactar por WhatsApp para renovar</a></div>'; return; } window._tokExpired = false;
-    // 2.19.0 · En el enlace general (tienda), lo que está en mano va primero: «Solo lo que te llega hoy».
-    if (link().general && products.some(hasStock)) fl.avail = true;
     var entry = applyEntry();
     renderMain();
     renderCmpFab();
