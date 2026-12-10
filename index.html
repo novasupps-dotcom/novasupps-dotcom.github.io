@@ -123,8 +123,9 @@
     </div>
     <ul class="trust" aria-label="Por qué pedir aquí">
       <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Originales y sellados</li>
-      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Pago con tarjeta o transferencia</li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Pago con tarjeta (Mercado Pago) o transferencia</li>
       <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Envío a todo México</li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Cambio sin costo si llega dañado o equivocado</li>
     </ul>
   </header>
 
@@ -141,15 +142,15 @@
   <section aria-labelledby="h-how">
     <div class="sh"><h2 class="d" id="h-how">Así funciona</h2></div>
     <div class="how">
-      <div class="step"><i>1</i><div><b>Pides en 2 pasos</b><span>Sin crear cuenta. Pagas con tarjeta o transferencia.</span></div></div>
-      <div class="step"><i>2</i><div><b>Lo ves llegar</b><span>Te avisamos cuando sale, cuando está cerca y cuando llegó.</span></div></div>
-      <div class="step"><i>3</i><div><b>Nunca te quedas sin</b><span>Si quieres, te escribimos antes de que se te acabe.</span></div></div>
+      <div class="step"><i>1</i><div><b>Pides en 2 pasos</b><span>Sin crear cuenta. No se cobra nada todavía.</span></div></div>
+      <div class="step"><i>2</i><div><b>Te confirmamos y pagas</b><span>Por WhatsApp te confirmamos existencia y total. Pagas con tarjeta (Mercado Pago) o transferencia.</span></div></div>
+      <div class="step"><i>3</i><div><b>Lo recibes</b><span>En 3 a 5 días hábiles después de tu pago. Lo sigues con el enlace que te mandamos.</span></div></div>
     </div>
   </section>
 
   <footer>
     <span>Entrega local en Toluca y Metepec · Envío por paquetería a todo México.</span>
-    <span>¿Ya pediste? Sigue tu pedido con el enlace que te mandamos.</span>
+    <span id="contacto"><a href="https://www.instagram.com/nova_supps/" target="_blank" rel="noopener">Instagram @nova_supps</a></span>
     <span><a href="pedido/privacidad.html">Aviso de privacidad</a></span>
     <span>Los suplementos alimenticios no son medicamentos. El consumo de este producto es responsabilidad de quien lo recomienda y de quien lo usa.</span>
     <span>Los datos de los productos son de referencia (vale lo que diga su etiqueta). Las comparaciones y sugerencias son informativas: no son consejo médico ni nutricional y no garantizan resultados.</span>
@@ -178,6 +179,8 @@
     var waUrl = wa.length >= 10 ? "https://wa.me/" + (wa.length === 10 ? "52" + wa : wa) + "?text=" + encodeURIComponent("Hola, quiero hacer un pedido.") : "";
     var shop = function (hash) { return link ? "pedido/?l=" + link + (hash ? "#" + hash : "") : waUrl || "#"; };
     if (waUrl) { $("nav-wa").hidden = false; $("nav-wa").href = waUrl; }
+    // 2.19.15 · Contacto a la vista: número de WhatsApp escrito, no solo el ícono.
+    if (waUrl) { var w10 = wa.slice(-10); $("contacto").insertAdjacentHTML("afterbegin", '<a href="' + esc(waUrl) + '" target="_blank" rel="noopener">WhatsApp ' + esc(w10.slice(0, 2) + " " + w10.slice(2, 6) + " " + w10.slice(6)) + "</a> · "); }
     $("nav-shop").href = shop("");
     $("cta-hoy").href = shop(""); $("see-all").href = shop(""); $("cta-stack").href = shop("stack");
     // 2.19.14 · Envío gratis de temporada (el servidor solo lo manda mientras está vigente).

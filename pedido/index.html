@@ -365,8 +365,12 @@
   .more[open] summary { margin-bottom: 4px; }
   .trust2 { list-style: none; margin: 4px 2px 12px; padding: 0; display: flex; flex-direction: column; gap: 10px; font-size: 15px; line-height: 1.35; }
   .trust2 li { display: flex; gap: 10px; align-items: flex-start; }
+  .next ol { margin: 8px 0 0; padding: 0; list-style: none; counter-reset: nx; display: grid; gap: 10px; font-size: 15px; line-height: 1.4; }
+  .next li { counter-increment: nx; display: flex; gap: 10px; align-items: flex-start; }
+  .next li > span { flex: 1; min-width: 0; }
+  .next li::before { content: counter(nx); flex: none; width: 24px; height: 24px; border-radius: 12px; background: var(--red); color: #fff; font-size: 13px; font-weight: 800; display: grid; place-items: center; }
   .trust2 svg { width: 20px; height: 20px; flex: none; stroke: var(--red); fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-  .terms .tt { font-family: var(--display); font-size: 17px; font-weight: 800; margin: 0 0 8px; }
+  .terms .tt, .next .tt { font-family: var(--display); font-size: 17px; font-weight: 800; margin: 0 0 8px; }
   .tsum { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.45; color: var(--muted); }
   .tsum li { margin-bottom: 4px; }
   .terms .more ol { margin-top: 6px; }
@@ -980,7 +984,7 @@
     .msec, .catsec { margin-top: 80px; padding-top: 72px; }
     .mrow { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; margin-top: 40px; }
     .mtn { font-size: 16px; }
-    .mtrust { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; }
+    .mtrust { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; }
     .mtrust b { font-size: 24px; }
     .mfaq { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 56px; }
     .mfaq > div { margin-top: 0; }
@@ -1802,20 +1806,24 @@
       return '<button type="button" data-dk="obj" data-obj="' + o[0] + '">' + esc(o[1]) + "</button>";
     }).join("") + "</div></section>";
   }
+  // 2.19.15 · Número de WhatsApp escrito (10 dígitos, como 56 1338 8882).
+  function telFmt(wa) { var d = String(wa || "").replace(/\D/g, "").slice(-10); return d.length === 10 ? d.slice(0, 2) + " " + d.slice(2, 6) + " " + d.slice(6) : d; }
   function dkBottomHtml() {
     var c = data.catalog, wa = String(c.whatsapp || "").replace(/\D/g, ""), waUrl = wa.length >= 10 ? "https://wa.me/" + (wa.length === 10 ? "52" + wa : wa) : "";
     var faq = function (q, a) { return "<details><summary>" + q + "</summary><p>" + a + "</p></details>"; };
     return '<section class="msec mtrust">' +
-      "<div><b>Original y sellado.</b><span>Con su etiqueta de fábrica. Lo revisas antes de pagar.</span></div>" +
+      "<div><b>Original y sellado.</b><span>Con su sello y etiqueta de fábrica.</span></div>" +
+      "<div><b>Pago por adelantado.</b><span>Con tarjeta (Mercado Pago) o transferencia, cuando te confirmamos existencia y total.</span></div>" +
       "<div><b>Envío a todo México.</b><span>En " + DELIVERY + ".</span></div>" +
       "<div><b>Cambio sin costo.</b><span>Si llega dañado o equivocado, avísanos en 48 h.</span></div></section>" +
       '<section class="msec mfaq" id="faq"><h2 class="mh">Preguntas.</h2><div>' +
       faq("¿Cuánto tarda mi pedido?", "De 3 a 5 días hábiles a partir de que se confirma tu pago. En Toluca y Metepec te lo entregamos en el lugar que elijas; al resto de México va por paquetería.") +
-      faq("¿Cómo me confirman el pedido?", "Por WhatsApp: recibes tu folio y el enlace para seguirlo. En entrega local lo ves llegar en el mapa.") +
+      faq("¿Cómo me confirman el pedido?", "Por WhatsApp te confirmamos existencia y total, y te mandamos la liga para pagar con tarjeta (Mercado Pago) o los datos para transferencia. No se cobra nada antes. Recibes tu folio y el enlace para seguir tu pedido; en entrega local lo ves llegar en el mapa.") +
+      faq("¿Dan factura?", "Sí. Al hacer tu pedido escribe en Comentarios tu RFC, nombre o razón social, régimen fiscal, código postal y uso del CFDI. Se emite con la fecha del pago.") +
       faq("¿Qué pasa si llega dañado o equivocado?", "Avísanos por WhatsApp dentro de las 48 horas, con foto, y te lo cambiamos sin costo. No aceptamos devoluciones de productos abiertos o sin sello.") +
       faq("¿No sé qué tomar?", 'Usa <button type="button" class="mlink" data-dk="stack">Arma tu stack</button>: dinos tu objetivo y te decimos qué tomar y cuánto te dura.' + (waUrl ? ' O <a href="' + esc(waUrl) + '" target="_blank" rel="noopener">escríbenos por WhatsApp</a>.' : "")) +
       "</div></section>" +
-      '<footer class="mfoot"><span>Nova Supps · Toluca y Metepec' + (waUrl ? ' · <a href="' + esc(waUrl) + '" target="_blank" rel="noopener">WhatsApp</a>' : "") + ' · <a href="privacidad.html" target="_blank" rel="noopener">Aviso de privacidad</a></span>' +
+      '<footer class="mfoot"><span>Nova Supps · Toluca y Metepec' + (waUrl ? ' · <a href="' + esc(waUrl) + '" target="_blank" rel="noopener">WhatsApp ' + esc(telFmt(wa)) + "</a>" : "") + ' · <a href="https://www.instagram.com/nova_supps/" target="_blank" rel="noopener">Instagram @nova_supps</a> · <a href="privacidad.html" target="_blank" rel="noopener">Aviso de privacidad</a></span>' +
       "<span>Los suplementos alimenticios no son medicamentos. El consumo de este producto es responsabilidad de quien lo recomienda y de quien lo usa.</span></footer>";
   }
   try { window.matchMedia("(min-width: 1024px)").addEventListener("change", function () { if (data && $("grid")) { page = 1; renderGrid(); } }); } catch (e) {}
@@ -3117,11 +3125,16 @@
     html += '<h3 class="sec" style="margin-top:4px">¿Cómo pagas?</h3><div class="card">' + paysSorted.map(function (o) {
         return '<label class="pay' + (contact.pay === o[0] ? " on" : "") + '"><input type="radio" name="pay" data-act="pay" value="' + o[0] + '"' + (contact.pay === o[0] ? " checked" : "") + "><span>" + esc(o[1]) + "<small>" + esc(o[2]) + "</small></span></label>";
       }).join("") + '<div id="payemail">' + (contact.pay === "tarjeta_linea" && !emailOk(contact.email) && link().general ? field("email", "Tu correo *", "email", "email", "email", 120, "nombre@correo.com") + '<p class="hint">Ahí te llega la liga para pagar con tarjeta.</p>' : "") + "</div></div>" +
-      '<div class="card"><label for="notes" style="margin-top:0">Comentarios (opcional)</label><textarea class="field" id="notes" data-act="notes" maxlength="600" placeholder="Ej. paso después de las 7 pm, necesito factura…">' + esc(notes) + "</textarea></div>" +
+      '<div class="card"><label for="notes" style="margin-top:0">Comentarios (opcional)</label><textarea class="field" id="notes" data-act="notes" maxlength="600" placeholder="Ej. paso después de las 7 pm, necesito factura…">' + esc(notes) + "</textarea>" +
+      '<p class="hint">¿Necesitas factura? Escribe aquí tu RFC, nombre o razón social, régimen fiscal, código postal y uso del CFDI.</p></div>' +
       '<h3 class="sec">Resumen</h3><div class="card summary"><div id="totals"></div></div>' +
       '<ul class="trust2">' +
       '<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg><span>Originales y sellados. Cambio sin costo si llega dañado o equivocado.</span></li>' +
-      '<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.6A8.4 8.4 0 1 1 21 11.5z"/></svg><span>No se cobra nada ahora: te confirmamos existencia y total por WhatsApp.</span></li></ul>' +
+      "</ul>" +
+      '<div class="card next"><h3 class="tt">Qué pasa después</h3><ol>' +
+      "<li><span><b>Te confirmamos por WhatsApp</b> existencia y total. No se cobra nada ahora.</span></li>" +
+      "<li><span><b>Pagas</b> con la liga de Mercado Pago o por transferencia.</span></li>" +
+      "<li><span><b>Sale tu pedido</b> y llega en " + DELIVERY + ".</span></li></ol></div>" +
       '<div class="card terms"><h3 class="tt">Términos del pedido</h3><ul class="tsum">' +
       "<li>Pago por adelantado. Entrega en " + DELIVERY + ", local o por paquetería.</li>" +
       (envioPromo() ? "<li>Envío gratis desde " + pesos(envioPromo().min) + " en productos (ya con descuentos), local o por paquetería, hasta el " + fechaLarga(envioPromo().hasta, true) + ".</li>" : "") +
