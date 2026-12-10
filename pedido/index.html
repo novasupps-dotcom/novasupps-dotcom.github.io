@@ -1531,23 +1531,30 @@
   /** Todo el pedido es de entrega inmediata: la entrega local es en menos de 24 h y sin costo. */
   function cartImmediate() { var ls = lines(); return ls.length > 0 && ls.every(function (x) { return lineImmediate(x.p); }); }
   /**
-   * 2.19.16 · Pago al enviar (decisión del dueño): con «Tarjeta en línea» y TODO el pedido en tienda,
-   * se paga al enviar en la página de Mercado Pago. La función b2b-pedido vuelve a calcular el total
-   * con el catálogo de Supabase y solo crea la liga si coincide al centavo. Si algo es sobre pedido,
-   * el flujo de siempre: te confirmamos existencia y luego te mandamos la liga.
+   * 2.19.16 · Pago al enviar con «Tarjeta en línea» en el enlace general: se paga en la página de
+   * Mercado Pago. La función b2b-pedido vuelve a calcular el total con el catálogo de Supabase y solo
+   * crea la liga si coincide al centavo. 2.19.17 (decisión del dueño): con cualquier producto, también
+   * si algo va sobre pedido; si no se consigue, se devuelve ese monto completo por el mismo medio.
    */
-  function payNowOk(t) {
+  function payNowReady(t) {
     t = t || totals();
-    return !!(!demo && link().general && contact.pay === "tarjeta_linea" && t.pieces && t.q.immediate &&
+    return !!(!demo && link().general && t.pieces &&
       t.lines.every(function (x) { return x.p._remote; }) && data && data.catalog && data.catalog.source === "supabase");
   }
-  /** Lo que no está en tienda («Mutant Whey 5 Lb · Vanilla»): por eso ese pedido no se paga al enviar. */
+  /** Se paga al enviar: el pedido lo permite y eligió «Tarjeta en línea». */
+  function payNowOk(t) { return contact.pay === "tarjeta_linea" && payNowReady(t); }
+  /** Lo que va sobre pedido («Mutant Whey 5 Lb · Vanilla»): se avisa antes de pagar. */
   function notReadyNames(t) {
     return (t || totals()).lines.filter(function (x) { return !lineImmediate(x.p); }).map(function (x) {
       var set = inHand(x.p), fq = flavorQty[x.p.id] || {};
       var off = set ? Object.keys(fq).filter(function (k) { return fq[k] > 0 && !set[fold(k)]; }) : [];
       return x.p.name + (off.length ? " · " + off.join(", ") : "");
     });
+  }
+  /** 2.19.17 · Aviso de lo que va sobre pedido cuando se paga al enviar ('' si todo está en tienda). */
+  function backorderNote(t) {
+    var n = notReadyNames(t);
+    return n.length ? "Llevas algo sobre pedido (" + n.slice(0, 2).join("; ") + (n.length > 2 ? "…" : "") + "): lo pedimos al confirmarse tu pago y, si no lo conseguimos, te devolvemos ese monto completo por el mismo medio." : "";
   }
   function sendLabel(t) { t = t || totals(); return payNowOk(t) ? "Pagar " + money(t.q.total) + " con Mercado Pago" : "Enviar pedido"; }
   /** Solo ligas de Mercado Pago (igual que el rastreo). */
@@ -1835,12 +1842,14 @@
     var faq = function (q, a) { return "<details><summary>" + q + "</summary><p>" + a + "</p></details>"; };
     return '<section class="msec mtrust">' +
       "<div><b>Original y sellado.</b><span>Con su sello y etiqueta de fábrica.</span></div>" +
-      "<div><b>Pago por adelantado.</b><span>Con tarjeta (Mercado Pago) o transferencia. Si ya tenemos todo, pagas con tarjeta al enviar tu pedido.</span></div>" +
+      "<div><b>Pago por adelantado.</b><span>" + (link().general ? "Con tarjeta pagas al enviar tu pedido (Mercado Pago); con transferencia, cuando te confirmamos existencia y total." : "Con tarjeta (Mercado Pago) o transferencia, cuando te confirmamos existencia y total.") + "</span></div>" +
       "<div><b>Envío a todo México.</b><span>En " + DELIVERY + ".</span></div>" +
       "<div><b>Cambio sin costo.</b><span>Si llega dañado o equivocado, avísanos en 48 h.</span></div></section>" +
       '<section class="msec mfaq" id="faq"><h2 class="mh">Preguntas.</h2><div>' +
       faq("¿Cuánto tarda mi pedido?", "De 3 a 5 días hábiles a partir de que se confirma tu pago. En Toluca y Metepec te lo entregamos en el lugar que elijas; al resto de México va por paquetería.") +
-      faq("¿Cómo me confirman el pedido?", "Si ya tenemos todo lo que pides y eliges tarjeta, pagas al enviar tu pedido en la página segura de Mercado Pago y te confirmamos por WhatsApp. Si algo es sobre pedido o eliges transferencia, primero te confirmamos existencia y total por WhatsApp y te mandamos la liga o los datos para pagar; no se cobra nada antes. Recibes tu folio y el enlace para seguir tu pedido; en entrega local lo ves llegar en el mapa.") +
+      faq("¿Cómo me confirman el pedido?", link().general
+        ? "Si eliges tarjeta, pagas al enviar tu pedido en la página segura de Mercado Pago y te confirmamos por WhatsApp. Si algo va sobre pedido y no lo conseguimos, te devolvemos ese monto completo por el mismo medio. Si eliges transferencia, primero te confirmamos existencia y total por WhatsApp y te mandamos los datos para pagar. Recibes tu folio y el enlace para seguir tu pedido; en entrega local lo ves llegar en el mapa."
+        : "Por WhatsApp te confirmamos existencia y total, y te mandamos la liga para pagar con tarjeta (Mercado Pago) o los datos para transferencia. No se cobra nada antes. Recibes tu folio y el enlace para seguir tu pedido; en entrega local lo ves llegar en el mapa.") +
       faq("¿Es seguro pagar con tarjeta?", "Pagas en la página de Mercado Pago: los datos de tu tarjeta los recibe Mercado Pago, nunca nosotros. Si ya pagaste y no podemos surtir algo, te devolvemos ese monto completo por el mismo medio.") +
       faq("¿Dan factura?", "Sí. Al hacer tu pedido escribe en Comentarios tu RFC, nombre o razón social, régimen fiscal, código postal y uso del CFDI. Se emite con la fecha del pago.") +
       faq("¿Qué pasa si llega dañado o equivocado?", "Avísanos por WhatsApp dentro de las 48 horas, con foto, y te lo cambiamos sin costo. No aceptamos devoluciones de productos abiertos o sin sello.") +
@@ -3173,12 +3182,11 @@
     renderReviewTotals();
     mountTurnstile();
   }
-  /** 2.19.16 · Nota de cada forma de pago: «Tarjeta en línea» dice si se paga al enviar o después. */
+  /** 2.19.16 · Nota de cada forma de pago. 2.19.17: con tarjeta en el enlace general siempre se paga al enviar. */
   function payNote(o, t) {
-    if (o[0] !== "tarjeta_linea" || !link().general) return o[2];
-    if (t.q.immediate) return "Ya tenemos todo tu pedido: pagas al enviarlo, en la página segura de Mercado Pago (crédito o débito).";
-    var n = notReadyNames(t);
-    return "Llevas algo sobre pedido" + (n.length ? " (" + n.slice(0, 2).join("; ") + (n.length > 2 ? "…" : "") + ")" : "") + ": primero te confirmamos existencia y te mandamos la liga para pagar con tarjeta de crédito o débito.";
+    if (o[0] !== "tarjeta_linea" || !payNowReady(t)) return o[2];
+    var b = backorderNote(t);
+    return "Pagas al enviar tu pedido, en la página segura de Mercado Pago (crédito o débito)." + (b ? " " + b : "");
   }
   function nextHtml(t) {
     return '<h3 class="tt">Qué pasa después</h3><ol>' + (payNowOk(t)
@@ -3251,8 +3259,8 @@
     var wa = String((data.catalog && data.catalog.whatsapp) || "5613388882").replace(/\D/g, "");
     var li = function (t, d) { return "<li><b>" + t + "</b> " + d + "</li>"; };
     return "<ol>" +
-      li("Precios y existencias.", "Precios en pesos mexicanos. Tu pedido es una solicitud: confirmamos existencia, precio final y total a pagar en tu orden de compra por WhatsApp (" + esc(wa) + ") antes de cualquier cobro. Respondemos el mismo día hábil; los pedidos que llegan después de las 18:00 h o en fin de semana se confirman el siguiente día hábil.") +
-      li("Tiempo de entrega.", "De 3 a 5 días hábiles a partir de que se confirma tu pago, en entrega local o por paquetería. Son días hábiles de lunes a viernes, sin días festivos; los pagos confirmados después de las 18:00 h o en fin de semana cuentan desde el siguiente día hábil. Si un producto es sobre pedido y tarda más, te lo decimos antes de cobrarte.") +
+      li("Precios y existencias.", "Precios en pesos mexicanos. " + (link().general ? "Con tarjeta en línea pagas al enviar tu pedido y después te confirmamos existencias por WhatsApp (" + esc(wa) + "); si algo no lo conseguimos, te devolvemos ese monto completo por el mismo medio. Con transferencia, tu pedido es una solicitud: confirmamos existencia, precio final y total a pagar antes de cualquier cobro." : "Tu pedido es una solicitud: confirmamos existencia, precio final y total a pagar en tu orden de compra por WhatsApp (" + esc(wa) + ") antes de cualquier cobro.") + " Respondemos el mismo día hábil; los pedidos que llegan después de las 18:00 h o en fin de semana se confirman el siguiente día hábil.") +
+      li("Tiempo de entrega.", "De 3 a 5 días hábiles a partir de que se confirma tu pago, en entrega local o por paquetería. Son días hábiles de lunes a viernes, sin días festivos; los pagos confirmados después de las 18:00 h o en fin de semana cuentan desde el siguiente día hábil. " + (link().general ? "Si un producto es sobre pedido y va a tardar más, te avisamos por WhatsApp; si ya no lo quieres, te devolvemos ese monto completo." : "Si un producto es sobre pedido y tarda más, te lo decimos antes de cobrarte.")) +
       li("Entrega local (sin costo).", "En Toluca y Metepec, cuando tenemos en la tienda todos los productos de tu pedido; si no, tu pedido se envía por paquetería. Se entrega en uno de estos lugares: " + lugares().join(", ") + ". Te confirmamos día y hora por WhatsApp.") +
       li("Envío por paquetería (" + pesos(envioForaneo()) + ").", "A todo México, de 3 a 5 días hábiles a partir de que se confirma tu pago. El tiempo de la paquetería puede variar en zonas extendidas.") +
       li("Envío sin costo.", "En pedidos con subtotal de productos desde " + pesos(envioGratis()) + ", local o por paquetería. Gimnasios con pedidos desde $15,000: entrega directa en sus instalaciones dentro de la cobertura local.") +
@@ -3260,7 +3268,7 @@
       (envioPromo() ? li("Promoción de envío gratis.", "Del " + (envioPromo().inicio ? fechaLarga(envioPromo().inicio) : "") + " al " + fechaLarga(envioPromo().hasta, true) + " (hora del centro de México), el envío es sin costo, local o por paquetería a todo México, en pedidos desde " + pesos(envioPromo().min) + " en productos, ya con descuentos y sin contar el envío. Aplica en todo el catálogo y se puede usar junto con el precio stack y los descuentos por volumen. El tiempo de entrega es el mismo: de 3 a 5 días hábiles a partir de que se confirma tu pago.") : "") +
       li("Descuentos por volumen.", "Sobre el subtotal de productos: 3 % desde $5,000, 8.5 % desde $10,001 y 15 % desde $15,001. No se acumulan con otras promociones: si tu pedido califica a dos, se aplica la que te da más. Cada producto tiene un precio mínimo: si un descuento lo rebasa, se ajusta y lo verás en tu resumen. El envío no tiene descuento.") +
       (link().general ? li("Precio stack.", "Por cada proteína o ganador de peso más una creatina en el mismo pedido, un pre-entreno lleva 15 % menos, sin bajar de su precio mínimo. Aplica por pieza a pre-entrenos completos del catálogo (no a ingredientes sueltos como beta-alanina o citrulina), y no se acumula con los descuentos por volumen: se aplica el que te da más.") : "") +
-      li("Pago.", "Por adelantado, con tarjeta en línea (Mercado Pago) o transferencia. Con tarjeta, si ya tenemos todo tu pedido, pagas al enviarlo en la página de Mercado Pago; si algo es sobre pedido o eliges transferencia, primero te confirmamos existencia y total y luego pagas. El pedido se surte al confirmarse tu pago, también con entrega local. Si ya pagaste y no podemos surtir algo, te devolvemos ese monto completo por el mismo medio de pago.") +
+      li("Pago.", (link().general ? "Por adelantado. Con tarjeta en línea pagas al enviar tu pedido, en la página de Mercado Pago; con transferencia, primero te confirmamos existencia y total y luego pagas." : "Por adelantado, con tarjeta en línea (Mercado Pago) o transferencia, después de que te confirmamos existencia y total.") + " El pedido se surte al confirmarse tu pago, también con entrega local. Si ya pagaste y no podemos surtir algo, te devolvemos ese monto completo por el mismo medio de pago.") +
       li("Recepción, cambios y devoluciones.", "Revisa tu pedido al recibirlo. Faltantes, productos dañados o equivocados se reportan por WhatsApp dentro de las 48 horas siguientes, con foto; se cambian sin costo. No aceptamos devoluciones de productos abiertos o sin sello.") +
       li("Facturación.", "Si necesitas factura, indícalo en Comentarios con tus datos fiscales; se emite con la fecha del pago.") +
       li("Suplementos alimenticios.", "Los suplementos alimenticios no son medicamentos. El consumo de este producto es responsabilidad de quien lo recomienda y de quien lo usa. Vendemos productos originales, sellados y con su etiqueta de fábrica.") +
@@ -3458,7 +3466,7 @@
       (mode === "local" && contact.lugar ? row("Lugar de entrega", esc(contact.lugar)) : "") +
       row("Total a pagar", money(q.total), "total") +
       row("Entrega estimada", esc(deliveryEta(q))) +
-      '<div class="note ' + (q.zone === "paqueteria" ? "warn" : "ok") + '" id="cf-ship">' + shipNote + (payNowOk(t) ? " Al confirmar te llevamos a la página segura de Mercado Pago para pagar " + money(q.total) + "." : " Te confirmamos existencia y total por WhatsApp antes de cualquier cobro.") + "</div>" +
+      '<div class="note ' + (q.zone === "paqueteria" ? "warn" : "ok") + '" id="cf-ship">' + shipNote + (payNowOk(t) ? " Al confirmar te llevamos a la página segura de Mercado Pago para pagar " + money(q.total) + "." + (backorderNote(t) ? " " + backorderNote(t) : "") : " Te confirmamos existencia y total por WhatsApp antes de cualquier cobro.") + "</div>" +
       '<label class="pay on" style="margin-top:12px"><input type="checkbox" id="cf-ok"><span>Entiendo el costo y el tiempo de envío según los Términos y Condiciones</span></label>' +
       "</div>" +
       '<button class="fgo" type="button" id="cf-go" data-cf="yes" disabled>' + (payNowOk(t) ? "Confirmar y pagar · " : "Confirmar y enviar · ") + money(q.total) + "</button>" +
