@@ -1057,26 +1057,34 @@
   // 2.15.9 · Verificación anti-robots (Cloudflare Turnstile). Vacía = sin verificación.
   var TURNSTILE_SITE_KEY = "0x4AAAAAAGIBEug6Us2C5eN_";
   var tsWidget = null;
+  function tsRender() {
+    if (!window.turnstile || !$("ts")) return;
+    try { if (tsWidget !== null) window.turnstile.remove(tsWidget); } catch (e) {}
+    tsWidget = window.turnstile.render("#ts", { sitekey: TURNSTILE_SITE_KEY, language: "es", theme: document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark" });
+  }
+  /** 2.19.18 · El script de Turnstile se pide al abrir «Tu pedido» para que esté listo en el paso 2. */
+  function loadTurnstile() {
+    if (!TURNSTILE_SITE_KEY || demo || document.getElementById("ts-js")) return;
+    window._tsReady = tsRender;
+    var s = document.createElement("script");
+    s.id = "ts-js"; s.async = true; s.defer = true;
+    s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=_tsReady";
+    document.head.appendChild(s);
+  }
+  /**
+   * 2.19.18 · El cuadro de verificación va ARRIBA de «Acepto los términos» y con su alto (65 px)
+   * apartado desde el principio: antes aparecía tarde entre la casilla y el botón «Pagar», empujaba
+   * el botón y el toque caía en el enlace «Privacidad» de Cloudflare.
+   */
   function mountTurnstile() {
     if (!TURNSTILE_SITE_KEY || demo || !$("termsAccept")) return;
     var anchor = $("termsAccept").closest("label") || $("termsAccept");
     if ($("ts")) return;
     var box = document.createElement("div");
-    box.id = "ts"; box.style.cssText = "display:flex;justify-content:center;margin:12px 0";
-    anchor.parentNode.insertBefore(box, anchor.nextSibling);
-    var render = function () {
-      if (!$("ts")) return;
-      try { if (tsWidget !== null) window.turnstile.remove(tsWidget); } catch (e) {}
-      tsWidget = window.turnstile.render("#ts", { sitekey: TURNSTILE_SITE_KEY, language: "es", theme: document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark" });
-    };
-    if (window.turnstile) return render();
-    window._tsReady = render;
-    if (!document.getElementById("ts-js")) {
-      var s = document.createElement("script");
-      s.id = "ts-js"; s.async = true; s.defer = true;
-      s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=_tsReady";
-      document.head.appendChild(s);
-    }
+    box.id = "ts"; box.style.cssText = "display:flex;justify-content:center;align-items:center;min-height:65px;margin:4px 0 12px";
+    anchor.parentNode.insertBefore(box, anchor);
+    if (window.turnstile) return tsRender();
+    loadTurnstile();
   }
   /** 2.15.9 · El pedido pasa por la función b2b-pedido (Turnstile y límite por conexión). */
   function sendOrder(body) {
@@ -2993,7 +3001,7 @@
   }
 
   // ------------------------------------------------------------ revisar y mandar
-  function openSheet() { if (!$("sheet").classList.contains("on")) { pushLayer("sheet"); step = 1; } $("sheet").classList.add("on"); document.body.classList.add("lock"); $("sheet").scrollTop = 0; renderReview(); }
+  function openSheet() { if (!$("sheet").classList.contains("on")) { pushLayer("sheet"); step = 1; } $("sheet").classList.add("on"); document.body.classList.add("lock"); $("sheet").scrollTop = 0; renderReview(); loadTurnstile(); }
   function closeSheet() { resetDrag($("sheet")); $("sheet").classList.remove("on"); document.body.classList.remove("lock"); renderGrid(); renderBar(); }
   /** 2.17.3 · Primer producto al que le falta elegir sabor (o ''). */
   function firstMissingFlavor() { var l = lines().filter(function (x) { return missingFlavor(x.p.id); })[0]; return l ? l.p.id : ""; }
@@ -3383,7 +3391,7 @@
     var tsAnswer = "";
     if (TURNSTILE_SITE_KEY && !demo) {
       try { tsAnswer = window.turnstile && tsWidget !== null ? window.turnstile.getResponse(tsWidget) || "" : ""; } catch (e) {}
-      if (!tsAnswer) return showErr("Confirma que no eres un robot (la casilla de verificación) y vuelve a enviar.");
+      if (!tsAnswer) return showErr("Espera a que la verificación de arriba diga «Correcto» (si te pide marcar la casilla, márcala) y vuelve a tocar el botón.");
     }
     // 2.17 · Resumen y aviso del envío foráneo antes de mandar el pedido.
     if (!window._shipConfirmed) return openConfirm(t);
