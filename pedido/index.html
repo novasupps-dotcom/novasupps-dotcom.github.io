@@ -924,7 +924,7 @@
   .mfaq details[open] summary::after { content: "−"; }
   .mfaq details p { margin: -4px 0 16px; color: var(--muted); font-size: 15px; line-height: 1.55; }
   .mfaq a, .mfoot a { color: var(--ink); }
-  .mfoot { border-top: 1px solid var(--line); margin-top: 48px; padding: 24px 0 8px; display: flex; flex-direction: column; gap: 8px; font-size: 12.5px; color: var(--faint); line-height: 1.5; }
+  .mfoot { border-top: 1px solid var(--line); margin-top: 48px; padding: 24px 0 8px; display: flex; flex-direction: column; gap: 8px; font-size: 12.5px; color: var(--muted); line-height: 1.5; } /* 2.19.13 · --faint daba 4.42 de contraste en claro (pide 4.5) y aquí va la leyenda sanitaria */
   #app > .foot { display: none; }
   /* Catálogo. */
   .catsec { border-top: 1px solid var(--line); margin-top: 48px; padding-top: 40px; scroll-margin-top: 8px; }
@@ -2315,7 +2315,8 @@
   // ------------------------------------------------------------ 2.19.0 · vitrina, comparador y stack
   // Plan «siguiente nivel»: lo que está en mano te llega hoy (antes de la hora de corte), pagas por
   // toma y no por bote, y nunca te quedas sin (recordatorio por correo con permiso).
-  var OBJ = [["fuerza", "Fuerza"], ["masa", "Masa muscular"], ["definicion", "Definición"], ["energia", "Energía"], ["recuperacion", "Recuperación"], ["salud", "Salud"]];
+  // 2.19.13 · «Energía» se muestra como «Pre-entreno» (art. 21 del reglamento de publicidad: no presentarlos como estimulantes). El id sigue siendo "energia".
+  var OBJ = [["fuerza", "Fuerza"], ["masa", "Masa muscular"], ["definicion", "Definición"], ["energia", "Pre-entreno"], ["recuperacion", "Recuperación"], ["salud", "Salud"]];
   var OBJ_NAME = {}; OBJ.forEach(function (o) { OBJ_NAME[o[0]] = o[1]; });
   function objOf(p) { return p && Array.isArray(p.objetivos) ? p.objetivos : []; }
   function porcionesOf(p) { var n = Number(p && p.porciones); return n > 0 ? Math.round(n) : 0; }
@@ -2504,7 +2505,7 @@
    * «Cambiar» abre la lista de su tipo (primero lo que más rinde) y deja quitarlo. La razón y la
    * fuente se abren con «¿Por qué?». El total y «Agregar» solo cuentan lo que el cliente lleva.
    * 2.19.9 · Con base científica por objetivo:
-   *   - «¿Cómo lo armas?»: Básico (la base), Rendimiento (+ escalón 2) o Completo (+ escalón 3);
+   *   - «¿Cómo lo armas?»: Básico (la base), Con pre-entreno (+ escalón 2) o Completo (+ escalón 3);
    *     cualquier renglón se sigue agregando, cambiando o quitando.
    *   - Escalón 3 con varios opcionales: caseína antes de dormir (ganancia muscular y fuerza; ISSN
    *     2017) y beta-alanina (definición; ISSN 2015). En pérdida de peso la creatina pasa a «si
@@ -2589,7 +2590,8 @@
     if (slot === "Pre-entrenos") {
       // 2.19.9 · Psychopath lleva yohimbina (su ficha): se queda por decisión del dueño, con el aviso.
       var yoh = /psychopath/i.test(String(p.id || "") + " " + (p.name || ""));
-      return ["Su base es la cafeína: de 3 a 6 mg por kg de peso mejora el rendimiento. Este trae " + Math.round(cafOf(p) || 0) + " mg por toma (confirmada en su etiqueta o por la marca); no pases de 400 mg al día sumando café y bebidas. Si eres sensible a la cafeína, estás embarazada o tienes alguna condición de salud, consulta a tu médico antes." +
+      // 2.19.13 · Opción b del dueño (art. 21 del reglamento de publicidad): sin «más energía» ni «mejora el rendimiento».
+      return ["Lleva cafeína: este trae " + Math.round(cafOf(p) || 0) + " mg por toma (confirmada en su etiqueta o por la marca). En estudios se usan de 3 a 6 mg por kg de peso; no pases de 400 mg al día sumando café y bebidas. Si eres sensible a la cafeína, estás embarazada o tienes alguna condición de salud, consulta a tu médico antes." +
         (yoh ? " Este además lleva yohimbina, que tiene reportes de efectos adversos serios: consúltalo con tu médico antes de tomarlo." : ""), ["issnCaf", "fda"].concat(yoh ? ["yohim"] : [])];
     }
     if (slot === "Aminoácidos y recuperación") return ["Evidencia limitada: solos no se ha demostrado que construyan músculo; la proteína completa sí.", ["wolfe", "aisC"]];
@@ -2751,10 +2753,11 @@
   }
   /** Para «Elige tu …», «+ Agregar» y «Quitar … del stack». */
   var SLOT_PICK = { "Proteínas": "proteína", "Ganadores de peso": "ganador", "Creatinas": "creatina", "Pre-entrenos": "pre-entreno", "Aminoácidos y recuperación": "BCAA o EAA", "Quemadores de grasa": "L-carnitina o CLA", "Caseína": "caseína", "Beta-alanina": "beta-alanina" };
-  var SLOT_ADD = { "Pre-entrenos": "Para entrenar con más energía", "Aminoácidos y recuperación": "Opcional · evidencia limitada", "Quemadores de grasa": "Opcional · evidencia limitada", "Caseína": "Opcional · antes de dormir", "Beta-alanina": "Opcional · para esfuerzos de 1 a 4 minutos", "Creatinas": "Si haces pesas · la báscula puede subir 1 a 2 kg por agua" };
+  var SLOT_ADD = { "Pre-entrenos": "Con la cafeína confirmada en su etiqueta", "Aminoácidos y recuperación": "Opcional · evidencia limitada", "Quemadores de grasa": "Opcional · evidencia limitada", "Caseína": "Opcional · antes de dormir", "Beta-alanina": "Opcional · para esfuerzos de 1 a 4 minutos", "Creatinas": "Si haces pesas · la báscula puede subir 1 a 2 kg por agua" };
   var SLOT_ORDER = { "Proteínas": "costo por 25 g de proteína", "Ganadores de peso": "costo por 1,000 kcal", "Creatinas": "costo por 5 g de creatina", "Pre-entrenos": "costo por toma", "Aminoácidos y recuperación": "costo por toma", "Quemadores de grasa": "costo al día", "Caseína": "costo por 25 g de proteína", "Beta-alanina": "costo por 4 g de beta-alanina" };
-  /** 2.19.9 · «¿Cómo lo armas?»: Básico = la base; Rendimiento = + escalón 2; Completo = todo. "" = a su manera. */
-  var STACK_LVL = [["basico", "Básico"], ["rendimiento", "Rendimiento"], ["completo", "Completo"]];
+  /** 2.19.9 · «¿Cómo lo armas?»: Básico = la base; Con pre-entreno = + escalón 2; Completo = todo. "" = a su manera.
+   *  2.19.13 · El nivel 2 se llamaba «Rendimiento»; el valor guardado sigue siendo "rendimiento". */
+  var STACK_LVL = [["basico", "Básico"], ["rendimiento", "Con pre\u2011entreno"], ["completo", "Completo"]];
   function stackLevel(all) {
     var at = function (e) { return all.filter(function (it) { return it.p && it.esc === e; }); };
     var on = function (xs) { return xs.every(function (it) { return it.on; }); }, off = function (xs) { return xs.every(function (it) { return !it.on; }); };

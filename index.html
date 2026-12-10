@@ -164,7 +164,8 @@
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
   var money = function (c) { return new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", minimumFractionDigits: 0, maximumFractionDigits: 0 }).format((Number(c) || 0) / 100); };
   var money2 = function (c) { return new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format((Number(c) || 0) / 100); };
-  var GOALS = [["fuerza", "Fuerza", "Creatina, pre-entreno"], ["masa", "Masa muscular", "Proteína, ganadores"], ["definicion", "Definición", "Aislada, quemadores"], ["energia", "Energía", "Pre-entreno, cafeína"], ["recuperacion", "Recuperación", "Aminoácidos, glutamina"], ["salud", "Salud", "Vitaminas, omega 3"]];
+  // 2.19.13 · «Energía» se muestra como «Pre-entreno» (art. 21 del reglamento de publicidad). El id sigue siendo "energia".
+  var GOALS = [["fuerza", "Fuerza", "Creatina, pre-entreno"], ["masa", "Masa muscular", "Proteína, ganadores"], ["definicion", "Definición", "Aislada, quemadores"], ["energia", "Pre-entreno", "Con y sin cafeína"], ["recuperacion", "Recuperación", "Aminoácidos, glutamina"], ["salud", "Salud", "Vitaminas, omega 3"]];
   function img(u) {
     u = String(u || "").trim(); if (!u) return "";
     if (/^https:\/\//i.test(u)) return u;
