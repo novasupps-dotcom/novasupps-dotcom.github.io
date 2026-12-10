@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://yqosgsrqffiyrwpgqxag.supabase.co https://tiles.openfreemap.org; connect-src https://yqosgsrqffiyrwpgqxag.supabase.co https://tiles.openfreemap.org https://photon.komoot.io; worker-src blob:; child-src blob:; font-src 'self' data:; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://unpkg.com https://sdk.mercadopago.com https://*.mercadopago.com https://*.mercadolibre.com https://*.mlstatic.com; style-src 'self' 'unsafe-inline' https://unpkg.com https://*.mercadopago.com https://*.mlstatic.com; img-src 'self' data: blob: https://yqosgsrqffiyrwpgqxag.supabase.co https://tiles.openfreemap.org https://*.mercadopago.com https://*.mercadolibre.com https://*.mlstatic.com; connect-src https://yqosgsrqffiyrwpgqxag.supabase.co https://tiles.openfreemap.org https://photon.komoot.io https://*.mercadopago.com https://*.mercadopago.com.mx https://*.mercadolibre.com https://*.mercadolivre.com https://*.mlstatic.com; worker-src blob:; child-src blob:; font-src 'self' data: https://*.mercadopago.com https://*.mlstatic.com; frame-src https:; object-src 'none'; base-uri 'none'; form-action https:">
 <meta name="theme-color" content="#0F0F12">
 <link rel="icon" type="image/png" sizes="64x64" href="../favicon.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
@@ -1002,6 +1002,22 @@
     .fsheet .fgo, .fsheet .ghost { width: 100%; margin-top: 10px; }
   }
   @keyframes slidein { from { transform: translateX(100%); } to { transform: none; } }
+  /* 2.19.19 · Pago con tarjeta dentro de la página (formulario de Mercado Pago). */
+  .cpay .cp-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .cpay .cp-top b { font-size: 15px; }
+  .cpay .cp-amt { font-size: 26px; font-weight: 800; letter-spacing: -.01em; }
+  .cpay .cp-sub { color: var(--muted); font-size: 14.5px; margin-top: 6px; line-height: 1.45; }
+  .cp-load { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 14px; padding: 20px 2px 6px; }
+  .cp-load i { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid var(--line2); border-top-color: var(--red); animation: cpspin .8s linear infinite; }
+  @keyframes cpspin { to { transform: rotate(360deg); } }
+  #cardPaymentBrick_container:not(:empty), #statusScreenBrick_container:not(:empty) { margin-top: 12px; }
+  .cp-fine { display: flex; gap: 8px; align-items: flex-start; color: var(--muted); font-size: 12.5px; line-height: 1.45; margin-top: 14px; }
+  .cp-fine svg { flex: none; width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; margin-top: 1px; }
+  a.cp-alt { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-decoration: none; text-align: center; padding: 10px 14px; }
+  a.cp-alt small { font-size: 12.5px; font-weight: 500; color: var(--muted); }
+  a.cp-alt.off { pointer-events: none; opacity: .5; }
+  #cp-acts .cta.full { margin-top: 4px; }
+  @media (prefers-reduced-motion: reduce) { .cp-load i { animation-duration: 2.4s; } }
 </style>
 </head>
 <body>
@@ -1057,26 +1073,34 @@
   // 2.15.9 · Verificación anti-robots (Cloudflare Turnstile). Vacía = sin verificación.
   var TURNSTILE_SITE_KEY = "0x4AAAAAAGIBEug6Us2C5eN_";
   var tsWidget = null;
+  function tsRender() {
+    if (!window.turnstile || !$("ts")) return;
+    try { if (tsWidget !== null) window.turnstile.remove(tsWidget); } catch (e) {}
+    tsWidget = window.turnstile.render("#ts", { sitekey: TURNSTILE_SITE_KEY, language: "es", theme: document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark" });
+  }
+  /** 2.19.18 · El script de Turnstile se pide al abrir «Tu pedido» para que esté listo en el paso 2. */
+  function loadTurnstile() {
+    if (!TURNSTILE_SITE_KEY || demo || document.getElementById("ts-js")) return;
+    window._tsReady = tsRender;
+    var s = document.createElement("script");
+    s.id = "ts-js"; s.async = true; s.defer = true;
+    s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=_tsReady";
+    document.head.appendChild(s);
+  }
+  /**
+   * 2.19.18 · El cuadro de verificación va ARRIBA de «Acepto los términos» y con su alto (65 px)
+   * apartado desde el principio: antes aparecía tarde entre la casilla y el botón «Pagar», empujaba
+   * el botón y el toque caía en el enlace «Privacidad» de Cloudflare.
+   */
   function mountTurnstile() {
     if (!TURNSTILE_SITE_KEY || demo || !$("termsAccept")) return;
     var anchor = $("termsAccept").closest("label") || $("termsAccept");
     if ($("ts")) return;
     var box = document.createElement("div");
-    box.id = "ts"; box.style.cssText = "display:flex;justify-content:center;margin:12px 0";
-    anchor.parentNode.insertBefore(box, anchor.nextSibling);
-    var render = function () {
-      if (!$("ts")) return;
-      try { if (tsWidget !== null) window.turnstile.remove(tsWidget); } catch (e) {}
-      tsWidget = window.turnstile.render("#ts", { sitekey: TURNSTILE_SITE_KEY, language: "es", theme: document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark" });
-    };
-    if (window.turnstile) return render();
-    window._tsReady = render;
-    if (!document.getElementById("ts-js")) {
-      var s = document.createElement("script");
-      s.id = "ts-js"; s.async = true; s.defer = true;
-      s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=_tsReady";
-      document.head.appendChild(s);
-    }
+    box.id = "ts"; box.style.cssText = "display:flex;justify-content:center;align-items:center;min-height:65px;margin:4px 0 12px";
+    anchor.parentNode.insertBefore(box, anchor);
+    if (window.turnstile) return tsRender();
+    loadTurnstile();
   }
   /** 2.15.9 · El pedido pasa por la función b2b-pedido (Turnstile y límite por conexión). */
   function sendOrder(body) {
@@ -1848,9 +1872,9 @@
       '<section class="msec mfaq" id="faq"><h2 class="mh">Preguntas.</h2><div>' +
       faq("¿Cuánto tarda mi pedido?", "De 3 a 5 días hábiles a partir de que se confirma tu pago. En Toluca y Metepec te lo entregamos en el lugar que elijas; al resto de México va por paquetería.") +
       faq("¿Cómo me confirman el pedido?", link().general
-        ? "Si eliges tarjeta, pagas al enviar tu pedido en la página segura de Mercado Pago y te confirmamos por WhatsApp. Si algo va sobre pedido y no lo conseguimos, te devolvemos ese monto completo por el mismo medio. Si eliges transferencia, primero te confirmamos existencia y total por WhatsApp y te mandamos los datos para pagar. Recibes tu folio y el enlace para seguir tu pedido; en entrega local lo ves llegar en el mapa."
+        ? "Si eliges tarjeta, pagas al enviar tu pedido, con el formulario seguro de Mercado Pago, y te confirmamos por WhatsApp. Si algo va sobre pedido y no lo conseguimos, te devolvemos ese monto completo por el mismo medio. Si eliges transferencia, primero te confirmamos existencia y total por WhatsApp y te mandamos los datos para pagar. Recibes tu folio y el enlace para seguir tu pedido; en entrega local lo ves llegar en el mapa."
         : "Por WhatsApp te confirmamos existencia y total, y te mandamos la liga para pagar con tarjeta (Mercado Pago) o los datos para transferencia. No se cobra nada antes. Recibes tu folio y el enlace para seguir tu pedido; en entrega local lo ves llegar en el mapa.") +
-      faq("¿Es seguro pagar con tarjeta?", "Pagas en la página de Mercado Pago: los datos de tu tarjeta los recibe Mercado Pago, nunca nosotros. Si ya pagaste y no podemos surtir algo, te devolvemos ese monto completo por el mismo medio.") +
+      faq("¿Es seguro pagar con tarjeta?", "Pagas con el formulario seguro de Mercado Pago: los datos de tu tarjeta los recibe y protege Mercado Pago; nosotros nunca los vemos ni los guardamos. Si ya pagaste y no podemos surtir algo, te devolvemos ese monto completo por el mismo medio.") +
       faq("¿Dan factura?", "Sí. Al hacer tu pedido escribe en Comentarios tu RFC, nombre o razón social, régimen fiscal, código postal y uso del CFDI. Se emite con la fecha del pago.") +
       faq("¿Qué pasa si llega dañado o equivocado?", "Avísanos por WhatsApp dentro de las 48 horas, con foto, y te lo cambiamos sin costo. No aceptamos devoluciones de productos abiertos o sin sello.") +
       faq("¿No sé qué tomar?", 'Usa <button type="button" class="mlink" data-dk="stack">Arma tu stack</button>: dinos tu objetivo y te decimos qué tomar y cuánto te dura.' + (waUrl ? ' O <a href="' + esc(waUrl) + '" target="_blank" rel="noopener">escríbenos por WhatsApp</a>.' : "")) +
@@ -2186,11 +2210,14 @@
     else if (name === "step2") {
       step = 1;
       if (window._again) return back();
+      // 2.19.19 · En la pantalla de pago, «atrás» cierra el pedido y deja arriba el aviso para volver a pagar.
+      if (cardPay) return back();
       renderReview(); $("sheet").scrollTop = 0;
     }
     else if (name === "sheet") {
       closeSheet();
       if (window._again) { window._again = false; $("sheetin").innerHTML = ""; renderMain(); window.scrollTo(0, 0); }
+      else if (cardPay) { var cp = cardPay; cardStop(); $("sheetin").innerHTML = ""; payBanner(cp); }
     }
   }
   window.addEventListener("popstate", function () { if (layers.length) closeLayer(layers.pop()); });
@@ -2993,7 +3020,7 @@
   }
 
   // ------------------------------------------------------------ revisar y mandar
-  function openSheet() { if (!$("sheet").classList.contains("on")) { pushLayer("sheet"); step = 1; } $("sheet").classList.add("on"); document.body.classList.add("lock"); $("sheet").scrollTop = 0; renderReview(); }
+  function openSheet() { if (!$("sheet").classList.contains("on")) { pushLayer("sheet"); step = 1; } $("sheet").classList.add("on"); document.body.classList.add("lock"); $("sheet").scrollTop = 0; renderReview(); loadTurnstile(); }
   function closeSheet() { resetDrag($("sheet")); $("sheet").classList.remove("on"); document.body.classList.remove("lock"); renderGrid(); renderBar(); }
   /** 2.17.3 · Primer producto al que le falta elegir sabor (o ''). */
   function firstMissingFlavor() { var l = lines().filter(function (x) { return missingFlavor(x.p.id); })[0]; return l ? l.p.id : ""; }
@@ -3086,6 +3113,7 @@
   var step = 1;
   var CHEV_L = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
   function renderReview() {
+    if (cardPay && $("sheetin").querySelector(".cpay")) return;
     var t = totals(), l = link();
     if (!t.pieces) {
       step = 1;
@@ -3186,11 +3214,11 @@
   function payNote(o, t) {
     if (o[0] !== "tarjeta_linea" || !payNowReady(t)) return o[2];
     var b = backorderNote(t);
-    return "Pagas al enviar tu pedido, en la página segura de Mercado Pago (crédito o débito)." + (b ? " " + b : "");
+    return "Pagas al enviar tu pedido, con el formulario seguro de Mercado Pago (crédito o débito)." + (b ? " " + b : "");
   }
   function nextHtml(t) {
     return '<h3 class="tt">Qué pasa después</h3><ol>' + (payNowOk(t)
-      ? "<li><span><b>Pagas ahora</b> en la página segura de Mercado Pago y regresas aquí.</span></li>" +
+      ? "<li><span><b>Pagas ahora</b> con tu tarjeta, en el formulario seguro de Mercado Pago.</span></li>" +
         "<li><span><b>Te confirmamos por WhatsApp</b> tu pago y la entrega.</span></li>"
       : "<li><span><b>Te confirmamos por WhatsApp</b> existencia y total. No se cobra nada ahora.</span></li>" +
         "<li><span><b>Pagas</b> con la liga de Mercado Pago o por transferencia.</span></li>") +
@@ -3268,7 +3296,7 @@
       (envioPromo() ? li("Promoción de envío gratis.", "Del " + (envioPromo().inicio ? fechaLarga(envioPromo().inicio) : "") + " al " + fechaLarga(envioPromo().hasta, true) + " (hora del centro de México), el envío es sin costo, local o por paquetería a todo México, en pedidos desde " + pesos(envioPromo().min) + " en productos, ya con descuentos y sin contar el envío. Aplica en todo el catálogo y se puede usar junto con el precio stack y los descuentos por volumen. El tiempo de entrega es el mismo: de 3 a 5 días hábiles a partir de que se confirma tu pago.") : "") +
       li("Descuentos por volumen.", "Sobre el subtotal de productos: 3 % desde $5,000, 8.5 % desde $10,001 y 15 % desde $15,001. No se acumulan con otras promociones: si tu pedido califica a dos, se aplica la que te da más. Cada producto tiene un precio mínimo: si un descuento lo rebasa, se ajusta y lo verás en tu resumen. El envío no tiene descuento.") +
       (link().general ? li("Precio stack.", "Por cada proteína o ganador de peso más una creatina en el mismo pedido, un pre-entreno lleva 15 % menos, sin bajar de su precio mínimo. Aplica por pieza a pre-entrenos completos del catálogo (no a ingredientes sueltos como beta-alanina o citrulina), y no se acumula con los descuentos por volumen: se aplica el que te da más.") : "") +
-      li("Pago.", (link().general ? "Por adelantado. Con tarjeta en línea pagas al enviar tu pedido, en la página de Mercado Pago; con transferencia, primero te confirmamos existencia y total y luego pagas." : "Por adelantado, con tarjeta en línea (Mercado Pago) o transferencia, después de que te confirmamos existencia y total.") + " El pedido se surte al confirmarse tu pago, también con entrega local. Si ya pagaste y no podemos surtir algo, te devolvemos ese monto completo por el mismo medio de pago.") +
+      li("Pago.", (link().general ? "Por adelantado. Con tarjeta en línea pagas al enviar tu pedido, con Mercado Pago; con transferencia, primero te confirmamos existencia y total y luego pagas." : "Por adelantado, con tarjeta en línea (Mercado Pago) o transferencia, después de que te confirmamos existencia y total.") + " El pedido se surte al confirmarse tu pago, también con entrega local. Si ya pagaste y no podemos surtir algo, te devolvemos ese monto completo por el mismo medio de pago.") +
       li("Recepción, cambios y devoluciones.", "Revisa tu pedido al recibirlo. Faltantes, productos dañados o equivocados se reportan por WhatsApp dentro de las 48 horas siguientes, con foto; se cambian sin costo. No aceptamos devoluciones de productos abiertos o sin sello.") +
       li("Facturación.", "Si necesitas factura, indícalo en Comentarios con tus datos fiscales; se emite con la fecha del pago.") +
       li("Suplementos alimenticios.", "Los suplementos alimenticios no son medicamentos. El consumo de este producto es responsabilidad de quien lo recomienda y de quien lo usa. Vendemos productos originales, sellados y con su etiqueta de fábrica.") +
@@ -3383,7 +3411,7 @@
     var tsAnswer = "";
     if (TURNSTILE_SITE_KEY && !demo) {
       try { tsAnswer = window.turnstile && tsWidget !== null ? window.turnstile.getResponse(tsWidget) || "" : ""; } catch (e) {}
-      if (!tsAnswer) return showErr("Confirma que no eres un robot (la casilla de verificación) y vuelve a enviar.");
+      if (!tsAnswer) return showErr("Espera a que la verificación de arriba diga «Correcto» (si te pide marcar la casilla, márcala) y vuelve a tocar el botón.");
     }
     // 2.17 · Resumen y aviso del envío foráneo antes de mandar el pedido.
     if (!window._shipConfirmed) return openConfirm(t);
@@ -3391,6 +3419,8 @@
     sending = true;
     var payNow = payNowOk(t);
     $("send").disabled = true; $("send").textContent = payNow ? "Preparando tu pago…" : "Enviando…";
+    // 2.19.19 · El formulario de tarjeta de Mercado Pago se empieza a cargar mientras se guarda el pedido.
+    if (payNow && !demo) loadMpSdk().catch(function () {});
     var remoteLines = t.lines.filter(function (x) { return x.p._remote; });
     var extraLines = t.lines.filter(function (x) { return !x.p._remote; });
     var items = remoteLines.map(function (x) { return { id: x.p.id, qty: x.qty, note: noteFor(x.p.id) }; });
@@ -3439,7 +3469,11 @@
       cart = {}; flavors = {}; flavorQty = {}; contact = {}; notes = ""; window._termsAccepted = false;
       save();
       loadMe();
-      var go = payNow && r.pay && r.pay.ok ? safeMp(r.pay.url) : "";
+      var pay = payNow && r.pay && r.pay.ok ? r.pay : null;
+      var go = pay ? safeMp(pay.url) : "", pk = pay ? pkOf(pay.pk) : "", amt = pay ? Math.round(Number(pay.amount)) : 0;
+      // 2.19.19 · Con la Public Key de Mercado Pago se paga aquí mismo; sin ella, en la página de Mercado Pago.
+      if (go && pk && emailOk(sentEmail) && amt > 0 && /^[0-9A-F]{6}$/.test(String(r.code || "")))
+        return renderCardPay({ r: r, t: t, code: String(r.code), url: go, pk: pk, email: sentEmail, amount: amt, vence: String(pay.vence || "") });
       if (go) return renderGoPay(r, t, go);
       renderDone(r, t, payOnline, payKind, sentEmail, payNow ? String((r.pay && r.pay.reason) || "error") : "");
     };
@@ -3466,7 +3500,7 @@
       (mode === "local" && contact.lugar ? row("Lugar de entrega", esc(contact.lugar)) : "") +
       row("Total a pagar", money(q.total), "total") +
       row("Entrega estimada", esc(deliveryEta(q))) +
-      '<div class="note ' + (q.zone === "paqueteria" ? "warn" : "ok") + '" id="cf-ship">' + shipNote + (payNowOk(t) ? " Al confirmar te llevamos a la página segura de Mercado Pago para pagar " + money(q.total) + "." + (backorderNote(t) ? " " + backorderNote(t) : "") : " Te confirmamos existencia y total por WhatsApp antes de cualquier cobro.") + "</div>" +
+      '<div class="note ' + (q.zone === "paqueteria" ? "warn" : "ok") + '" id="cf-ship">' + shipNote + (payNowOk(t) ? " Al confirmar pagas " + money(q.total) + " con tu tarjeta, en el formulario seguro de Mercado Pago." + (backorderNote(t) ? " " + backorderNote(t) : "") : " Te confirmamos existencia y total por WhatsApp antes de cualquier cobro.") + "</div>" +
       '<label class="pay on" style="margin-top:12px"><input type="checkbox" id="cf-ok"><span>Entiendo el costo y el tiempo de envío según los Términos y Condiciones</span></label>' +
       "</div>" +
       '<button class="fgo" type="button" id="cf-go" data-cf="yes" disabled>' + (payNowOk(t) ? "Confirmar y pagar · " : "Confirmar y enviar · ") + money(q.total) + "</button>" +
@@ -3533,6 +3567,305 @@
     b.innerHTML = "<b style=\"display:block;font-size:16px;margin-bottom:2px\">" + esc(title) + "</b>" + esc(text) + (btn ? "<br>" + btn : "");
     var put = function () { var old = $("payret"); if (old) old.remove(); document.body.insertBefore(b, document.body.firstChild); };
     if (document.body) put(); else document.addEventListener("DOMContentLoaded", put);
+  }
+
+  // ------------------------------------------------------------ 2.19.19 · tarjeta dentro de la página
+  // Con la Public Key de Mercado Pago (b2b-pedido la manda como pay.pk), el cliente escribe su tarjeta
+  // aquí, en el formulario de Mercado Pago (Card Payment Brick): esta página solo recibe un token de un
+  // solo uso y b2b-pago crea el cobro por el monto guardado del pedido. La liga de Mercado Pago queda
+  // como segunda opción. Sin la Public Key, o si el formulario no carga, se usa la liga como antes.
+  var MP_SDK = "https://sdk.mercadopago.com/js/v2";
+  var ICON_LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+  var cardPay = null;
+  var pkOf = function (k) { return /^(APP_USR|TEST)-[A-Za-z0-9-]{20,80}$/.test(String(k || "")) ? String(k) : ""; };
+  // Si la seguridad de la página (CSP) bloquea algo de Mercado Pago, se avisa a b2b-pago (solo dominio y regla).
+  var mpWatch = false, cspSeen = {}, cspN = 0;
+  document.addEventListener("securitypolicyviolation", function (e) {
+    if (!mpWatch || cspN >= 10) return;
+    var dir = String(e.effectiveDirective || e.violatedDirective || "").slice(0, 30), where = String(e.blockedURI || "");
+    try { if (/^https?:/.test(where)) where = new URL(where).origin; } catch (x) {}
+    var k = dir + " " + where; if (cspSeen[k]) return; cspSeen[k] = 1; cspN++;
+    try { fetch(SUPABASE + "/functions/v1/b2b-pago", { method: "POST", keepalive: true, headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify({ action: "csp", directive: dir, blocked: where.slice(0, 200) }) }).catch(function () {}); } catch (x) {}
+  });
+  function loadMpSdk() {
+    mpWatch = true;
+    return new Promise(function (ok, bad) {
+      if (window.MercadoPago) return ok();
+      var s = document.getElementById("mp-js");
+      var timer = setTimeout(function () { bad(new Error("timeout")); }, 15000);
+      var fin = function (good) { clearTimeout(timer); if (good && window.MercadoPago) return ok(); if (s && s.parentNode) s.parentNode.removeChild(s); bad(new Error("sdk")); };
+      if (!s) { s = document.createElement("script"); s.id = "mp-js"; s.async = true; s.src = MP_SDK; document.head.appendChild(s); }
+      s.addEventListener("load", function () { fin(true); });
+      s.addEventListener("error", function () { fin(false); });
+    });
+  }
+  /** Llama a b2b-pago; siempre regresa un objeto (con code "limit"/"server" si la respuesta no trae uno). */
+  function payApi(body) {
+    return fetch(SUPABASE + "/functions/v1/b2b-pago", { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify(body) })
+      .then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          j = j && typeof j === "object" ? j : {};
+          if (!r.ok && !j.code) j.code = r.status === 429 ? "limit" : "server";
+          return j;
+        });
+      });
+  }
+  var CP_REJ = {
+    cc_rejected_bad_filled_card_number: "Revisa el número de tu tarjeta.",
+    cc_rejected_bad_filled_date: "Revisa la fecha de vencimiento de tu tarjeta.",
+    cc_rejected_bad_filled_security_code: "Revisa el código de seguridad (CVV) de tu tarjeta.",
+    cc_rejected_bad_filled_other: "Revisa los datos de tu tarjeta.",
+    cc_rejected_call_for_authorize: "Tu banco pide que autorices este pago. Llama a tu banco y vuelve a intentarlo, o usa otra tarjeta.",
+    cc_rejected_card_disabled: "Tu tarjeta no está activa para compras en línea. Llama a tu banco o usa otra tarjeta.",
+    cc_rejected_duplicated_payment: "Ya se hizo un pago igual hace unos minutos. Si necesitas pagar otra vez, usa otra tarjeta u «Otras formas de pago».",
+    cc_rejected_insufficient_amount: "Tu tarjeta no tiene saldo o límite suficiente. Usa otra tarjeta.",
+    cc_rejected_invalid_installments: "Tu tarjeta no acepta esos meses. Elige otra opción de pago.",
+    cc_rejected_max_attempts: "Llegaste al límite de intentos con esa tarjeta. Usa otra tarjeta.",
+    cc_rejected_high_risk: "Mercado Pago no aprobó el pago. Usa otra tarjeta u «Otras formas de pago».",
+    cc_rejected_blacklist: "Mercado Pago no aprobó el pago. Usa otra tarjeta u «Otras formas de pago».",
+    cc_rejected_3ds_challenge: "No se completó la verificación de tu banco. Vuelve a intentarlo o usa otra tarjeta.",
+    cc_rejected_3ds_mandatory: "Tu banco pide una verificación que no se pudo hacer. Usa otra tarjeta u «Otras formas de pago»."
+  };
+  function cpWa(code) {
+    var wa = String((data && data.catalog && data.catalog.whatsapp) || "").replace(/\D/g, "");
+    return wa.length >= 10 ? "https://wa.me/" + (wa.length === 10 ? "52" + wa : wa) + "?text=" + encodeURIComponent("Hola, es sobre el pago de mi pedido " + code + ".") : "";
+  }
+  function cpVence(cp) { var d = new Date(cp.vence); return isNaN(d.getTime()) ? "" : d.toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit" }); }
+  function cpMsg(text, kind) { var m = $("cp-msg"); if (!m) return; m.hidden = !text; m.className = "note" + (kind ? " " + kind : ""); m.textContent = text || ""; }
+  function cpShow(id, on) { var e = $(id); if (e) e.style.display = on ? "" : "none"; }
+  function cpLater(cp, fn, ms) { cp.timers.push(setTimeout(function () { if (cardPay === cp) fn(); }, ms)); }
+  function cpUnmount(cp, k) { if (cp[k]) { try { cp[k].unmount(); } catch (e) {} cp[k] = null; } }
+  /** Quita los formularios de Mercado Pago, los relojes y el aviso del banco (al cerrar o al cambiar de pantalla). */
+  function cardStop() {
+    var cp = cardPay; if (!cp) return;
+    cp.timers.forEach(clearTimeout); cp.timers = [];
+    cpUnmount(cp, "ctl"); cpUnmount(cp, "sctl");
+    if (cp.onMsg) { window.removeEventListener("message", cp.onMsg); cp.onMsg = null; }
+  }
+  /** Pantalla de pago. `msg` = aviso arriba del formulario; `check` = primero se revisa el estado con el servidor. */
+  function renderCardPay(cp, msg, check) {
+    cardStop();
+    cardPay = cp; cp.timers = cp.timers || []; cp.state = check ? "check" : "form"; cp.busy = false;
+    var v = cpVence(cp);
+    $("sheetin").innerHTML =
+      '<div class="top"><button type="button" id="cp-back">' + CHEV_L + 'Catálogo</button><h2>Pagar pedido</h2></div>' +
+      '<div class="card cpay"><div class="cp-top"><b>Pedido ' + esc(cp.code) + '</b><span class="cp-amt">' + money(cp.amount) + "</span></div>" +
+      '<p class="cp-sub">Tu pedido quedó registrado. Para confirmarlo, paga con tarjeta de crédito o débito aquí mismo' + (v ? ", antes de las " + esc(v) : "") + (/\.$/.test(v) ? "" : ".") + "</p>" +
+      '<div class="note" id="cp-msg" role="alert" hidden></div>' +
+      '<div class="cp-load" id="cp-load"><i></i><span id="cp-load-t">' + (check ? "Revisando tu pago…" : "Cargando el formulario seguro de Mercado Pago…") + "</span></div>" +
+      '<div id="cardPaymentBrick_container"></div><div id="statusScreenBrick_container"></div>' +
+      '<p class="cp-fine">' + ICON_LOCK + "<span>Los datos de tu tarjeta los recibe y protege Mercado Pago; nosotros no los vemos ni los guardamos.</span></p></div>" +
+      '<div id="cp-acts"></div>';
+    $("cp-back").onclick = back;
+    cpActs(cp, cp.halt ? cp.halt.alt : "second");
+    if (msg) cpMsg(msg[0], msg[1]);
+    if (check) return cardCheck(cp, "resume");
+    if (cp.halt) return cardHalt(cp, cp.halt.text, cp.halt.alt);
+    mountCard(cp);
+  }
+  /**
+   * Botones de abajo. alt: "second" = «Otras formas de pago» (liga de Mercado Pago) como segunda opción;
+   * "main" = la liga como botón principal y WhatsApp; "none" = solo WhatsApp; "hidden" = nada (mientras se revisa).
+   */
+  function cpActs(cp, alt) {
+    var box = $("cp-acts"); if (!box) return;
+    var wa = alt === "main" || alt === "none" ? cpWa(cp.code) : "";
+    box.innerHTML =
+      (alt === "main" ? '<a class="cta full" id="cp-alt" href="' + esc(cp.url) + '">Pagar en Mercado Pago · ' + money(cp.amount) + "</a>" : "") +
+      (alt === "second" ? '<a class="ghost cp-alt" id="cp-alt" href="' + esc(cp.url) + '">Otras formas de pago<small>En la página de Mercado Pago, con las opciones que te ofrezca ahí.</small></a>' : "") +
+      (wa ? '<a class="' + (alt === "main" ? "ghost cp-alt" : "cta full") + '" href="' + esc(wa) + '" target="_blank" rel="noopener">Escribir por WhatsApp</a>' : "");
+  }
+  function mountCard(cp) {
+    cp.state = "form"; cp.ready = false; cp.slow = false;
+    cpUnmount(cp, "ctl");
+    cpShow("cp-load", true); cpShow("cardPaymentBrick_container", true);
+    if ($("cp-load-t")) $("cp-load-t").textContent = "Cargando el formulario seguro de Mercado Pago…";
+    if ($("cardPaymentBrick_container")) $("cardPaymentBrick_container").innerHTML = "";
+    cpLater(cp, function () { if (!cp.ready && cp.state === "form") { cp.slow = true; cpMsg("El formulario está tardando en cargar. Si no aparece, usa «Otras formas de pago» abajo.", "warn"); } }, 20000);
+    loadMpSdk().then(function () {
+      if (cardPay !== cp || cp.state !== "form") return;
+      if (!cp.mp) cp.mp = new window.MercadoPago(cp.pk, { locale: "es-MX" });
+      var red = getComputedStyle(document.documentElement).getPropertyValue("--red").trim();
+      return cp.mp.bricks().create("cardPayment", "cardPaymentBrick_container", {
+        initialization: { amount: cp.amount / 100, payer: { email: cp.email } },
+        customization: {
+          visual: { style: { theme: document.documentElement.getAttribute("data-theme") === "light" ? "default" : "dark", customVariables: /^#[0-9a-f]{6}$/i.test(red) ? { baseColor: red } : {} } },
+          paymentMethods: { maxInstallments: 12 }
+        },
+        callbacks: {
+          onReady: function () { if (cardPay !== cp) return; cp.ready = true; cpShow("cp-load", false); if (cp.slow) { cp.slow = false; cpMsg(""); } },
+          onSubmit: function (formData) { return cardSubmit(cp, formData); },
+          onError: function (err) {
+            if (cardPay !== cp || !err || err.type !== "critical") return;
+            if (!cp.ready) return cardFallback(cp);
+            cpMsg("Algo falló en el formulario de tarjeta. Vuelve a intentarlo o usa «Otras formas de pago».", "bad");
+          }
+        }
+      }).then(function (ctl) { if (cardPay !== cp || cp.state !== "form") { try { ctl.unmount(); } catch (e) {} return; } cp.ctl = ctl; });
+    }).catch(function () { if (cardPay === cp && cp.state === "form") cardFallback(cp); });
+  }
+  /** El formulario no cargó: la liga de Mercado Pago pasa a ser el botón principal. */
+  function cardFallback(cp) {
+    cp.state = "fallback";
+    cpUnmount(cp, "ctl");
+    cpShow("cp-load", false); cpShow("cardPaymentBrick_container", false);
+    cpMsg("No se pudo cargar el formulario de tarjeta en esta página. Paga en la página segura de Mercado Pago con el botón de abajo.", "warn");
+    cpActs(cp, "main");
+  }
+  function cardSubmit(cp, fd) {
+    if (cardPay !== cp || cp.state !== "form" || cp.busy) return Promise.resolve();
+    cp.busy = true; cpMsg("");
+    var alt = $("cp-alt"); if (alt) alt.classList.add("off");
+    fd = fd || {};
+    var card = { token: String(fd.token || ""), payment_method_id: String(fd.payment_method_id || ""), issuer_id: fd.issuer_id == null ? "" : String(fd.issuer_id), installments: Number(fd.installments) };
+    return payApi({ action: "tarjeta", token: token, code: cp.code, card: card, device: String(window.MP_DEVICE_SESSION_ID || "") })
+      .then(function (res) { return res; }, function () { return null; })
+      .then(function (res) {
+        cp.busy = false;
+        if (alt) alt.classList.remove("off");
+        // Primero se libera el formulario de Mercado Pago y luego se cambia la pantalla.
+        setTimeout(function () { if (cardPay === cp) cardResult(cp, res); }, 0);
+      });
+  }
+  function cardResult(cp, res) {
+    if (!res) return cardUnknown(cp);
+    if (res.ok !== true) {
+      var c = String(res.code || "");
+      if (c === "pagado" || c === "revision") return cardCheck(cp, "final");
+      if (c === "server") return cardUnknown(cp);
+      if (c === "mp" || c === "bad_request") { cpMsg("Mercado Pago no pudo procesar la tarjeta. Revisa los datos y vuelve a intentarlo, o usa «Otras formas de pago».", "bad"); return mountCard(cp); }
+      var stop = {
+        intentos: "Llegaste al máximo de intentos con tarjeta para este pedido. Puedes pagar en la página de Mercado Pago o escribirnos por WhatsApp.",
+        limit: "Hubo demasiados intentos desde tu conexión. Paga en la página de Mercado Pago o vuelve a intentarlo en una hora.",
+        correo: "Para pagar con tarjeta aquí hace falta un correo válido en tu pedido. Paga en la página de Mercado Pago.",
+        mp_token: "El pago con tarjeta aquí no está disponible por ahora. Paga en la página de Mercado Pago."
+      };
+      if (stop[c]) return cardHalt(cp, stop[c], "main");
+      // vencido · cerrado · not_found: este pedido ya no se puede pagar (ni con la liga).
+      return cardHalt(cp, c === "vencido" ? "El tiempo para pagar este pedido terminó. Escríbenos por WhatsApp con tu código " + cp.code + " y te ayudamos." : "Este pedido ya no se puede pagar aquí. Escríbenos por WhatsApp con tu código " + cp.code + ".", "none");
+    }
+    var st = String(res.status || ""), e = String(res.estado || "");
+    if (/^\d{1,20}$/.test(String(res.id || ""))) cp.payId = String(res.id);
+    if (st === "approved") return cardEnd(cp, e === "revisar" || e === "doble" ? "warn" : "ok");
+    if (/^(pending|in_process|authorized)$/.test(st)) return res.three_ds_info ? cardChallenge(cp, res.three_ds_info) : cardEnd(cp, "review");
+    if (st === "rejected" || st === "cancelled") { cpMsg(CP_REJ[res.status_detail] || "Tu banco no aprobó el pago. Puedes intentarlo con otra tarjeta o usar «Otras formas de pago».", "bad"); return mountCard(cp); }
+    return cardCheck(cp, "final");
+  }
+  /** Ya no se puede pagar con tarjeta aquí. alt: "main" = la liga de Mercado Pago sigue; "none" = ni la liga. */
+  function cardHalt(cp, text, alt) {
+    cp.state = "halt"; cp.halt = { text: text, alt: alt };
+    cpUnmount(cp, "ctl"); cpUnmount(cp, "sctl");
+    cpShow("cp-load", false); cpShow("cardPaymentBrick_container", false); cpShow("statusScreenBrick_container", false);
+    cpMsg(text, "warn");
+    cpActs(cp, alt);
+    if (alt === "none" && cardPay === cp) cardPay = null;
+  }
+  /** Pantallas finales: ok (aprobado), review (en revisión), warn (lo revisa el dueño), unknown (no se pudo revisar). */
+  function cardEnd(cp, kind) {
+    cardStop(); cp.state = "end";
+    if (cardPay === cp) cardPay = null;
+    var wa = cpWa(cp.code);
+    var head = kind === "ok"
+      ? '<div class="ok">' + ICON_CHECK + "</div><h2>¡Pago aprobado!</h2><p>Tu pedido ya está pagado · " + money(cp.amount) + ". Te escribimos por WhatsApp para coordinar la entrega.</p>"
+      : kind === "review"
+        ? "<h2>Tu pago está en revisión</h2><p>Mercado Pago lo está revisando. En cuanto se apruebe te avisamos por WhatsApp. No vuelvas a pagar este pedido.</p>"
+        : kind === "warn"
+          ? "<h2>Estamos revisando tu pago</h2><p>Te escribimos por WhatsApp para confirmarlo. No vuelvas a pagar este pedido.</p>"
+          : "<h2>No pudimos revisar tu pago</h2><p>Si se hizo el cargo, lo vemos en unos minutos y te avisamos por WhatsApp. Antes de volver a pagar, toca «Revisar de nuevo».</p>";
+    $("sheetin").innerHTML =
+      '<div class="card done">' + head + '<div class="code">' + esc(cp.code) + '</div><p style="font-size:13px">Tu código de pedido</p></div>' +
+      (kind === "ok" ? remindHtml(cp.t, cp.email) : kind === "review" || kind === "unknown" ? '<button class="cta full" type="button" id="cp-again">Revisar de nuevo</button>' : "") +
+      (wa ? '<a class="ghost cp-alt" href="' + esc(wa) + '" target="_blank" rel="noopener">Escribir por WhatsApp</a>' : "") +
+      '<button class="ghost" type="button" id="again">Hacer otro pedido</button>';
+    $("again").onclick = function () { window._again = true; back(); };
+    if ($("rc-go")) $("rc-go").onclick = function () { remindSubscribe(cp.code); };
+    if ($("cp-again")) $("cp-again").onclick = function () { renderCardPay(cp, null, true); };
+  }
+  /** Verificación del banco (3-D Secure) con el Status Screen Brick de Mercado Pago. */
+  function cardChallenge(cp, info) {
+    cp.state = "challenge";
+    cpUnmount(cp, "ctl");
+    cpShow("cardPaymentBrick_container", false); cpShow("cp-load", false); cpShow("statusScreenBrick_container", true);
+    cpActs(cp, "hidden");
+    cpMsg("Tu banco pide confirmar que eres tú. Sigue los pasos de abajo; tienes unos 5 minutos.", "warn");
+    // Al terminar, el banco avisa con un mensaje { status: "COMPLETE" }; el resultado se pide al servidor.
+    var asked = false;
+    cp.onMsg = function (e) {
+      if (asked || !e || !e.data || e.data.status !== "COMPLETE") return;
+      asked = true;
+      cpLater(cp, function () { cardCheck(cp, "challenge"); }, 1500);
+      cpLater(cp, function () { cardCheck(cp, "challenge"); }, 6000);
+      cpLater(cp, function () { cardCheck(cp, "final"); }, 15000);
+    };
+    window.addEventListener("message", cp.onMsg);
+    // Por si el aviso no llega: el banco cancela el pago si no se termina en unos 5 minutos.
+    cpLater(cp, function () { cardCheck(cp, "challenge"); }, 120000);
+    cpLater(cp, function () { cardCheck(cp, "final"); }, 330000);
+    var failed = function () { if (cardPay === cp && cp.state === "challenge") cpMsg("No se pudo mostrar la verificación de tu banco. En unos minutos el pago se cancela solo y puedes volver a intentarlo.", "warn"); };
+    try {
+      cp.mp.bricks().create("statusScreen", "statusScreenBrick_container", {
+        initialization: { paymentId: cp.payId, additionalInfo: { externalResourceURL: String(info.external_resource_url || ""), creq: String(info.creq || "") } },
+        callbacks: { onReady: function () {}, onError: function (err) { if (err && err.type === "critical") failed(); } }
+      }).then(function (ctl) { if (cardPay !== cp || cp.state !== "challenge") { try { ctl.unmount(); } catch (e) {} return; } cp.sctl = ctl; }, failed);
+    } catch (e) { failed(); }
+  }
+  /** Falla de conexión al cobrar: no se sabe si se hizo el cargo. Se revisa dos veces antes de dejar reintentar. */
+  function cardUnknown(cp) {
+    cp.state = "check";
+    cpUnmount(cp, "ctl");
+    cpShow("cardPaymentBrick_container", false); cpShow("cp-load", true);
+    if ($("cp-load-t")) $("cp-load-t").textContent = "Revisando tu pago…";
+    cpActs(cp, "hidden");
+    cpMsg("No pudimos confirmar tu pago por un problema de conexión. Lo estamos revisando, no cierres esta pantalla.", "warn");
+    cpLater(cp, function () { cardCheck(cp, "unknown1"); }, 3000);
+  }
+  /**
+   * Pregunta el estado del pedido a b2b-pago (si hay pago, lo vuelve a consultar en Mercado Pago).
+   * mode: challenge (si sigue en revisión, se espera) · final · resume · unknown1/unknown2 (tras una falla de conexión).
+   */
+  function cardCheck(cp, mode) {
+    if (cp.checking) return; cp.checking = true;
+    payApi({ action: "estado", token: token, code: cp.code, payment_id: /^\d{1,20}$/.test(cp.payId || "") ? cp.payId : "" })
+      .then(function (st) { return st; }, function () { return null; })
+      .then(function (st) {
+        cp.checking = false;
+        if (cardPay !== cp) return;
+        var e = st && st.ok ? String(st.estado || "") : "", url = st && st.ok ? safeMp(st.url) : "";
+        if (e === "aprobado") return cardEnd(cp, "ok");
+        if (e === "revisar" || e === "doble" || e === "devuelto") return cardEnd(cp, "warn");
+        if (e === "en_revision") return mode === "challenge" ? null : cardEnd(cp, "review");
+        if (e === "rechazado" || e === "esperando") {
+          if (!url) return cardHalt(cp, "El tiempo para pagar este pedido terminó. Escríbenos por WhatsApp con tu código " + cp.code + " y te ayudamos.", "none");
+          cp.url = url;
+          if (mode === "unknown1") return cpLater(cp, function () { cardCheck(cp, "unknown2"); }, 8000);
+          var msg = mode === "unknown2"
+            ? ["No vemos ningún pago aprobado de este pedido. Si ves un cargo en tu banco, no vuelvas a pagar: escríbenos por WhatsApp con tu código " + cp.code + ".", "warn"]
+            : mode === "challenge" || mode === "final" || e === "rechazado"
+              ? ["Tu pago no se completó. Puedes intentarlo de nuevo, con la misma u otra tarjeta.", "bad"]
+              : null;
+          if (cp.state === "form" && $("cardPaymentBrick_container")) return;
+          return renderCardPay(cp, msg);
+        }
+        // No se pudo consultar (conexión o límite): en la verificación del banco se sigue esperando.
+        if (mode === "challenge") return;
+        if (mode === "unknown1") return cpLater(cp, function () { cardCheck(cp, "unknown2"); }, 8000);
+        cardEnd(cp, "unknown");
+      });
+  }
+  /** Pedido guardado sin pagar y se cerró la pantalla: aviso arriba para volver a pagar. */
+  function payBanner(cp) {
+    var old = $("payret"); if (old) old.remove();
+    var v = cpVence(cp), b = document.createElement("div");
+    b.id = "payret"; b.setAttribute("role", "status");
+    b.style.cssText = "padding:14px 16px;text-align:center;font-size:14px;line-height:1.45;border-bottom:1px solid;background:var(--amberSoft);color:var(--amber)";
+    b.innerHTML = '<b style="display:block;font-size:16px;margin-bottom:2px">Falta pagar tu pedido ' + esc(cp.code) + "</b>Está guardado. Págalo" + (v ? " antes de las " + esc(v) + "," : "") + " para confirmarlo." +
+      '<br><button type="button" class="cta" id="pay-resume" style="margin-top:10px;padding:12px 18px">Pagar ahora · ' + money(cp.amount) + "</button>";
+    document.body.insertBefore(b, document.body.firstChild);
+    $("pay-resume").onclick = function () {
+      b.remove();
+      pushLayer("sheet"); $("sheet").classList.add("on"); document.body.classList.add("lock"); $("sheet").scrollTop = 0;
+      renderCardPay(cp, null, true);
+    };
   }
 
   // ------------------------------------------------------------ carga
