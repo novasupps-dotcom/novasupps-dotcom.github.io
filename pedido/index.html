@@ -145,6 +145,36 @@
   .big .ribbon { top: 10px; left: 10px; width: auto; font-size: 13px; padding: 5px 11px; border-radius: 999px; transform: none; }
   .big img { display: block; width: 100%; max-height: 62vh; object-fit: contain; }
   .big svg { width: 50%; height: 220px; stroke: #D1D1D6; fill: none; stroke-width: 1.2; }
+  /* 2.20.1 · Galería por sabor y pestaña «Tabla nutrimental» (b2b_cat_ficha). */
+  .gtabs { display: flex; gap: 6px; margin: 0 0 10px; }
+  .gtabs button { flex: 1 1 0; min-height: 44px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); font-size: 14.5px; font-weight: 600; }
+  .gtabs button[aria-selected="true"] { background: var(--ink); border-color: var(--ink); color: var(--onInk); }
+  .gnav { position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: 50%; border: 1px solid #E6E4E0; background: rgba(255,255,255,.94); display: grid; place-items: center; z-index: 2; padding: 0; }
+  .gnav svg { width: 18px !important; height: 18px !important; stroke: #18181A !important; fill: none; stroke-width: 2.4 !important; }
+  .gnav.prev { left: 8px; } .gnav.next { right: 8px; }
+  .gcount { position: absolute; right: 10px; bottom: 10px; background: rgba(24,24,26,.74); color: #fff; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; font-variant-numeric: tabular-nums; }
+  .gcap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; margin: 8px 2px 0; font-size: 13px; color: var(--muted); }
+  .gcap b { color: var(--ink); font-weight: 600; }
+  .gflv { display: flex; gap: 6px; overflow-x: auto; padding: 10px 0 2px; scrollbar-width: none; }
+  .gflv::-webkit-scrollbar { display: none; }
+  .gflv button { flex: none; min-height: 36px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); border-radius: 999px; padding: 6px 13px; font-size: 13.5px; font-weight: 600; }
+  .gflv button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--onInk); }
+  .gthumbs { display: flex; gap: 8px; overflow-x: auto; padding: 8px 0 2px; scrollbar-width: thin; }
+  .gthumbs button { flex: none; width: 64px; height: 64px; border-radius: 12px; border: 2px solid var(--line); background: #fff; padding: 3px; }
+  .gthumbs button[aria-current="true"] { border-color: var(--ink); }
+  .gthumbs img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .ntab { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; }
+  .ntab .gflv { padding-top: 0; margin-bottom: 6px; }
+  .ntab p { font-size: 14px; line-height: 1.45; margin: 10px 0 0; }
+  .ntab .ref { color: var(--muted); font-size: 12.5px; }
+  .ntab a { color: var(--ink); font-weight: 600; }
+  .ntf { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .ntf th { font-size: 12px; font-weight: 600; color: var(--muted); text-align: left; padding: 0 0 6px; border-bottom: 2px solid var(--ink); }
+  .ntf th:not(:first-child), .ntf td:not(:first-child) { text-align: right; padding-left: 10px; white-space: nowrap; }
+  .ntf td { padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .ntf td.sub { padding-left: 14px; color: var(--muted); }
+  .ntf td.vd { color: var(--muted); font-weight: 500; }
+  .gtl { display: block; margin-top: 10px; padding: 0; border: 0; background: none; font: inherit; font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; min-height: 44px; }
   .dt h2 { font-family: var(--display); font-size: 24px; font-weight: 800; letter-spacing: -.01em; line-height: 1.2; margin: 6px 0; }
   .dt .price b { font-size: 26px; }
   .flv { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
@@ -792,8 +822,11 @@
     #detail .wrap { max-width: 1180px; padding: 24px 48px 40px; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); column-gap: 48px; row-gap: 0; align-items: start; }
     #detailin > * { grid-column: 2; }
     #detailin > .top { grid-column: 1 / -1; margin-bottom: 20px; }
-    #detailin > .big { grid-column: 1; grid-row: 2 / span 40; position: sticky; top: 24px; border-radius: 24px; min-height: 520px; align-items: center; }
-    #detailin > .big img { max-height: calc(100vh - 120px); padding: 32px; box-sizing: border-box; }
+    #detailin > #gal { grid-column: 1; grid-row: 2 / span 40; position: sticky; top: 24px; max-height: calc(100vh - 48px); overflow-y: auto; scrollbar-width: thin; }
+    #detailin > #gal .big { border-radius: 24px; min-height: 520px; align-items: center; }
+    #detailin > #gal .big img { max-height: calc(100vh - 120px); padding: 32px; box-sizing: border-box; }
+    #detailin > #gal .gmain { min-height: 420px; }
+    #detailin > #gal .gmain img { max-height: calc(100vh - 330px); }
     #detailin > .dt { margin-top: 0 !important; }
     #detailin .dt h2 { font-size: 36px; line-height: 1.05; }
     #detailin .dt .price b { font-size: 34px; }
@@ -2249,7 +2282,7 @@
       if (e.touches.length !== 1) return;
       el = getEl(); if (!el) return;
       if (axis === "y") { var body = e.target.closest(".fbody"); if (body && body.scrollTop > 0) return; }
-      if (e.target.closest("input, textarea, select, .opts")) return;
+      if (e.target.closest("input, textarea, select, .opts, .gmain, .gthumbs, .gflv")) return;
       x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = dy = 0; lock = ""; active = true;
     }, { passive: true });
     container.addEventListener("touchmove", function (e) {
@@ -2276,6 +2309,10 @@
     }, { passive: true });
   }
   swipeToClose($("detail"), "x", function () { return $("detail"); });
+  // 2.20.1 · Galería de la ficha: toques y deslizar la foto grande.
+  $("detail").addEventListener("click", galClick);
+  $("detail").addEventListener("touchstart", galTouchStart, { passive: true });
+  $("detail").addEventListener("touchend", galTouchEnd, { passive: true });
   swipeToClose($("sheet"), "x", function () { return $("detail").classList.contains("on") || $("confirm").classList.contains("on") ? null : $("sheet"); });
   swipeToClose($("fsheet"), "y", function () { return document.querySelector("#fsheet .panel"); });
   swipeToClose($("confirm"), "y", function () { return document.querySelector("#confirm .panel"); });
@@ -2301,10 +2338,143 @@
       row('<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/>', promoShort() || "<b>Envío a todo México</b>, en " + DELIVERY + ".") + "</ul>";
   }
 
+  // ------------------------------------------------------------ 2.20.1 · galería por sabor y tabla nutrimental
+  // Fotos oficiales (de la marca o de una tienda grande) y la tabla de la etiqueta, desde b2b_cat_ficha.
+  // Solo llega lo que el dueño dejó visible. Se pide al abrir la ficha y solo si hay más de una foto o
+  // una tabla; si falla, la ficha sigue con su foto de siempre.
+  var ficha = {}, gal = { id: "", sabor: "", i: 0, tab: "fotos", t: 0 };
+  var TIPO_FOTO = { frente: "Frente", reverso: "Reverso", lateral: "Lado", ambiente: "Foto de la marca", tabla: "Tabla nutrimental" };
+  function httpsUrl(u) { u = String(u || "").trim(); return /^https:\/\/[^\s"'<>\\]+$/i.test(u) ? u : ""; }
+  function hostOf(u) { var m = /^https:\/\/(?:www\.)?([^\/?#:]+)/i.exec(String(u || "")); return m ? m[1].toLowerCase() : ""; }
+  function fichaOf(p) { var f = p && ficha[p.id]; return f && typeof f === "object" ? f : null; }
+  function loadFicha(p) {
+    if (demo || !token || !p || !(Number(p.fotos) > 1 || p.tabla === true)) return;
+    var f = ficha[p.id]; if (f === "cargando" || (f && typeof f === "object")) return;
+    ficha[p.id] = "cargando";
+    var isObj = function (x) { return !!x && typeof x === "object" && !Array.isArray(x); };
+    rpc("b2b_cat_ficha", { p_token: token, p_id: p.id })
+      .then(function (d) {
+        ficha[p.id] = {
+          imagenes: (isObj(d) && Array.isArray(d.imagenes) ? d.imagenes : []).filter(function (x) { return isObj(x) && httpsUrl(x.url); }),
+          tablas: (isObj(d) && Array.isArray(d.tablas) ? d.tablas : []).filter(isObj)
+        };
+      })
+      .catch(function () { ficha[p.id] = "error"; })
+      .then(function () { if (detailId === p.id) paintGallery(); });
+  }
+  /** Fotos que se ven: todas, o las del sabor elegido más las generales del producto. */
+  function galImages(p) {
+    var f = fichaOf(p), all = f ? f.imagenes : [];
+    return gal.sabor ? all.filter(function (x) { return !x.sabor || x.sabor === gal.sabor; }) : all;
+  }
+  function galSabores(p) {
+    var f = fichaOf(p), out = [];
+    (f ? f.imagenes : []).forEach(function (x) { if (x.sabor && out.indexOf(x.sabor) < 0) out.push(x.sabor); });
+    return out;
+  }
+  function fmtCant(v) { var n = Number(v); return isFinite(n) && n > 0 ? String(Math.round(n * 100) / 100) : ""; }
+  function singlePhotoHtml(p) {
+    var u = imgUrl(p);
+    return '<div class="big">' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener" aria-label="Abrir la foto completa"><img src="' + esc(u) + '" alt="' + esc(p.name) + '" data-brand="' + esc(p.brand || "Nova Supps") + '" onerror="this.outerHTML=window._svgFallback(this.dataset.brand)"></a>' : window._svgFallback(p.brand || "Nova Supps")) + "</div>";
+  }
+  function galleryHtml(p) {
+    var f = fichaOf(p), tablas = f ? f.tablas : [], html = "";
+    if (tablas.length) {
+      var tabBtn = function (v, txt) { return '<button type="button" role="tab" id="gtab-' + v + '" data-g="tab" data-v="' + v + '" aria-selected="' + (gal.tab === v) + '" aria-controls="gpanel">' + txt + "</button>"; };
+      html += '<div class="gtabs" role="tablist" aria-label="Fotos y tabla nutrimental">' + tabBtn("fotos", "Fotos") + tabBtn("tabla", "Tabla nutrimental") + "</div>";
+    } else gal.tab = "fotos";
+    var panel = gal.tab === "tabla" ? tablaHtml(tablas) : fotosHtml(p);
+    return html + (tablas.length ? '<div id="gpanel" role="tabpanel" aria-labelledby="gtab-' + gal.tab + '">' + panel + "</div>" : panel);
+  }
+  function fotosHtml(p) {
+    var imgs = galImages(p), n = imgs.length;
+    if (!n) return singlePhotoHtml(p);
+    var i = gal.i = Math.min(Math.max(0, gal.i | 0), n - 1), cur = imgs[i], sabores = galSabores(p);
+    var label = function (x) { return (TIPO_FOTO[x.tipo] || "Foto") + (x.sabor ? " · " + x.sabor : ""); };
+    var arrow = function (d) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>'; };
+    var h = '<div class="big gmain">' +
+      '<a href="' + esc(cur.url) + '" target="_blank" rel="noopener" aria-label="Abrir la foto completa: ' + esc(label(cur)) + '"><img src="' + esc(cur.url) + '" alt="' + esc(p.name + " · " + label(cur)) + '"' +
+      (Number(cur.ancho) > 0 && Number(cur.alto) > 0 ? ' width="' + Number(cur.ancho) + '" height="' + Number(cur.alto) + '"' : "") +
+      ' data-brand="' + esc(p.brand || "Nova Supps") + '" onerror="this.outerHTML=window._svgFallback(this.dataset.brand)"></a>' +
+      (n > 1 ? '<button type="button" class="gnav prev" data-g="prev" aria-label="Foto anterior">' + arrow("M15 5l-7 7 7 7") + '</button><button type="button" class="gnav next" data-g="next" aria-label="Foto siguiente">' + arrow("M9 5l7 7-7 7") + "</button>" +
+        '<span class="gcount" aria-hidden="true">' + (i + 1) + " / " + n + "</span>" : "") + "</div>";
+    var src = hostOf(httpsUrl(cur.fuente));
+    h += '<div class="gcap" aria-live="polite"><b>' + esc(label(cur)) + "</b>" + (src ? "<span>Foto de " + esc(src) + "</span>" : "") + "</div>";
+    if (sabores.length > 1) {
+      var chip = function (v, txt) { return '<button type="button" data-g="sabor" data-v="' + esc(v) + '" aria-pressed="' + (gal.sabor === v) + '">' + esc(txt) + "</button>"; };
+      h += '<div class="gflv" role="group" aria-label="Fotos por sabor">' + chip("", "Todos") + sabores.map(function (s) { return chip(s, s); }).join("") + "</div>";
+    }
+    if (n > 1) h += '<div class="gthumbs" role="group" aria-label="Fotos del producto">' + imgs.map(function (x, k) {
+      return '<button type="button" data-g="i" data-i="' + k + '" aria-label="Foto ' + (k + 1) + " de " + n + ": " + esc(label(x)) + '"' + (k === i ? ' aria-current="true"' : "") + '><img src="' + esc(httpsUrl(x.chica) || x.url) + '" alt="" loading="lazy"></button>';
+    }).join("") + "</div>";
+    return h;
+  }
+  function tablaHtml(tablas) {
+    var t = gal.t = Math.min(Math.max(0, gal.t | 0), tablas.length - 1), x = tablas[t];
+    var h = '<div class="ntab">';
+    if (tablas.length > 1) h += '<div class="gflv" role="group" aria-label="Tabla por sabor">' + tablas.map(function (y, k) {
+      return '<button type="button" data-g="t" data-i="' + k + '" aria-pressed="' + (k === t) + '">' + esc(y.sabor || "General") + "</button>";
+    }).join("") + "</div>";
+    h += '<h3 class="dsp" style="font-size:20px;margin:4px 0 6px">' + esc(x.titulo || "Información nutrimental") + "</h3>";
+    var meta = [x.porcion ? "Porción: " + x.porcion : "", fmtCant(x.porciones_envase) ? "Porciones por envase: " + fmtCant(x.porciones_envase) : ""].filter(Boolean).join(" · ");
+    if (meta) h += '<p class="sub" style="margin:0 0 10px">' + esc(meta) + "</p>";
+    var filas = (Array.isArray(x.filas) ? x.filas : []).filter(function (r) { return r && typeof r === "object" && String(r.n || "").trim(); });
+    var hasVd = filas.some(function (r) { return String(r.vd || "").trim(); });
+    if (filas.length) h += '<table class="ntf"><thead><tr><th scope="col">Por porción</th><th scope="col">Cantidad</th>' + (hasVd ? '<th scope="col">% VD</th>' : "") + "</tr></thead><tbody>" +
+      filas.map(function (r) { return "<tr><td" + (r.sub ? ' class="sub"' : "") + ">" + esc(r.n) + "</td><td>" + esc(r.c || "") + "</td>" + (hasVd ? '<td class="vd">' + esc(r.vd || "") + "</td>" : "") + "</tr>"; }).join("") + "</tbody></table>";
+    if (String(x.ingredientes || "").trim()) h += "<p><b>Ingredientes:</b> " + esc(x.ingredientes) + "</p>";
+    if (String(x.alergenos || "").trim()) h += "<p><b>Alérgenos:</b> " + esc(x.alergenos) + "</p>";
+    if (String(x.notas || "").trim()) h += "<p>" + esc(x.notas) + "</p>";
+    var img = httpsUrl(x.imagen), fu = httpsUrl(x.fuente);
+    if (img) h += '<p><a href="' + esc(img) + '" target="_blank" rel="noopener">Ver la foto de la etiqueta</a></p>';
+    h += '<p class="ref">' + (x.etiqueta === "mx" ? "Etiqueta mexicana" : "Etiqueta oficial de EE. UU., pasada al español") + (fu ? ' · Fuente: <a href="' + esc(fu) + '" target="_blank" rel="noopener nofollow">' + esc(hostOf(fu)) + "</a>" : "") +
+      ". Vale lo que diga la etiqueta del producto que recibes.</p></div>";
+    return h;
+  }
+  /** Liga a la tabla completa dentro de la tarjeta de nutrición, solo si ya cargó. */
+  function tablaLinkHtml(p) {
+    var f = fichaOf(p);
+    return f && f.tablas.length ? '<button type="button" class="gtl" data-g="tab" data-v="tabla">Ver la tabla completa</button>' : "";
+  }
+  function paintGallery() {
+    var p = byId[detailId], box = $("gal"), tl = $("gtablink");
+    if (p && box) box.innerHTML = galleryHtml(p);
+    if (p && tl) tl.innerHTML = tablaLinkHtml(p);
+  }
+  /** Toques en la galería: pestañas, sabor, miniaturas y flechas. Conserva el foco del teclado. */
+  function galClick(e) {
+    var b = e.target.closest && e.target.closest("[data-g]"); if (!b) return;
+    var p = byId[detailId]; if (!p) return;
+    var g = b.getAttribute("data-g"), n = galImages(p).length;
+    if (g === "tab") gal.tab = b.getAttribute("data-v") === "tabla" ? "tabla" : "fotos";
+    else if (g === "sabor") { gal.sabor = b.getAttribute("data-v") || ""; gal.i = 0; }
+    else if (g === "i") gal.i = Number(b.getAttribute("data-i")) || 0;
+    else if (g === "prev" && n) gal.i = (gal.i - 1 + n) % n;
+    else if (g === "next" && n) gal.i = (gal.i + 1) % n;
+    else if (g === "t") gal.t = Number(b.getAttribute("data-i")) || 0;
+    else return;
+    var inside = !!($("gal") && $("gal").contains(b));
+    var key = '[data-g="' + g + '"]' + (b.hasAttribute("data-v") ? '[data-v="' + String(b.getAttribute("data-v")).replace(/["\\]/g, "\\$&") + '"]' : "") + (b.hasAttribute("data-i") ? '[data-i="' + b.getAttribute("data-i") + '"]' : "");
+    paintGallery();
+    var again = $("gal") && $("gal").querySelector(key);
+    if (again && document.activeElement === document.body) { try { again.focus({ preventScroll: true }); } catch (err) { again.focus(); } }
+    if (g === "tab" && !inside && $("gal")) $("gal").scrollIntoView({ block: "start", behavior: "smooth" });
+  }
+  var gTouch = null;
+  function galTouchStart(e) { var m = e.target.closest && e.target.closest(".gmain"); gTouch = m && e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null; }
+  function galTouchEnd(e) {
+    if (!gTouch || !e.changedTouches.length) return;
+    var t = e.changedTouches[0], dx = t.clientX - gTouch[0], dy = t.clientY - gTouch[1]; gTouch = null;
+    var p = byId[detailId], n = p ? galImages(p).length : 0;
+    if (n > 1 && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) { gal.i = (gal.i + (dx < 0 ? 1 : n - 1)) % n; paintGallery(); }
+  }
+
   // ------------------------------------------------------------ ficha del producto
   function openDetail(id) {
     if (!byId[id]) return;
+    if (gal.id !== id) gal = { id: id, sabor: "", i: 0, tab: "fotos", t: 0 };
     detailId = id;
+    loadFicha(byId[id]);
     if (!$("detail").classList.contains("on")) { pushLayer("detail"); $("detail").style.zIndex = String(Math.min(38, 20 + layers.length)); }
     $("detail").classList.add("on"); document.body.classList.add("lock"); $("detail").scrollTop = 0;
     renderDetail();
@@ -2317,7 +2487,7 @@
   }
   function renderDetail() {
     var p = byId[detailId]; if (!p) return;
-    var n = cart[p.id] || 0, list = flavorList(p), fq = flavorQty[p.id] || {}, max = maxOf(p), off = tierBps() > 0, u = imgUrl(p), inStock = hasStock(p);
+    var n = cart[p.id] || 0, list = flavorList(p), fq = flavorQty[p.id] || {}, max = maxOf(p), off = tierBps() > 0, inStock = hasStock(p);
     // 2.18.11 · Sin repetir (p. ej. «Soporte hormonal · Soporte hormonal»).
     var meta = [servingsText(p), p.presentation && p.presentation !== p.servings ? p.presentation : "", p.segment, p.category].filter(function (v, i, a) {
       return v && a.findIndex(function (w) { return w && fold(w) === fold(v); }) === i;
@@ -2327,7 +2497,7 @@
     var srv = /^\s*(\d+)\s*(servicios?)?\s*$/i.exec(String(p.servings || "")), perServing = perToma(p) || (srv && Number(srv[1]) > 1 ? Math.round(yourPrice(p) / Number(srv[1])) : 0);
     var html = '<div class="top"><button type="button" id="dback"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Catálogo</button><span class="grow"></span>' +
       (wa ? '<a class="topwa" href="' + esc(wa) + '" target="_blank" rel="noopener" aria-label="Preguntar por este producto en WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.6A8.4 8.4 0 1 1 21 11.5z"/></svg></a>' : "") + "</div>" +
-      '<div class="big">' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener" aria-label="Abrir la foto completa"><img src="' + esc(u) + '" alt="' + esc(p.name) + '" data-brand="' + esc(p.brand || "Nova Supps") + '" onerror="this.outerHTML=window._svgFallback(this.dataset.brand)"></a>' : window._svgFallback(p.brand || "Nova Supps")) + "</div>" +
+      '<div id="gal">' + galleryHtml(p) + "</div>" +
       '<div class="card dt" style="margin-top:12px"><div class="brand">' + esc(p.brand) + "</div><h2>" + esc(p.name) + "</h2>" +
       (meta ? '<div class="meta" style="white-space:normal">' + esc(meta) + "</div>" : "") +
       '<div class="price" style="margin-top:10px"><b>' + money(yourPrice(p)) + "</b>" + (off ? "<s>" + money(p.price) + "</s>" : "") + (perServing ? '<small class="per">' + money(perServing) + " por toma</small>" : "") + "</div>" +
@@ -2440,7 +2610,8 @@
     if (!rows.length && !et) return "";
     return '<div class="card"><h3 class="dsp" style="font-size:20px;margin:0 0 6px">Tabla nutrimental' + (p.toma ? ' <small style="font-family:inherit;font-weight:500;color:var(--muted);font-size:14px">por toma (' + esc(p.toma) + ")</small>" : "") + "</h3>" +
       (rows.length ? '<table class="nt"><tbody>' + rows.map(function (r) { return "<tr><td>" + r[0] + "</td><td>" + esc(String(Number(r[1]))) + r[2] + "</td></tr>"; }).join("") + "</tbody></table>" : "") +
-      (et ? '<a href="' + esc(et) + '" target="_blank" rel="noopener" style="display:inline-block;margin-top:10px;font-weight:600;color:var(--ink)">Ver la etiqueta completa</a>' : "") + "</div>";
+      (et ? '<a href="' + esc(et) + '" target="_blank" rel="noopener" style="display:inline-block;margin-top:10px;font-weight:600;color:var(--ink)">Ver la etiqueta completa</a>' : "") +
+      '<span id="gtablink">' + tablaLinkHtml(p) + "</span></div>";
   }
   function goesWithHtml(p) {
     var ids = (Array.isArray(p && p.va_bien_con) ? p.va_bien_con : []).filter(function (id) { return byId[id] && id !== p.id; }).slice(0, 4);
