@@ -2422,14 +2422,21 @@
     var hasVd = filas.some(function (r) { return String(r.vd || "").trim(); });
     if (filas.length) h += '<table class="ntf"><thead><tr><th scope="col">Por porción</th><th scope="col">Cantidad</th>' + (hasVd ? '<th scope="col">% VD</th>' : "") + "</tr></thead><tbody>" +
       filas.map(function (r) { return "<tr><td" + (r.sub ? ' class="sub"' : "") + ">" + esc(r.n) + "</td><td>" + esc(r.c || "") + "</td>" + (hasVd ? '<td class="vd">' + esc(r.vd || "") + "</td>" : "") + "</tr>"; }).join("") + "</tbody></table>";
-    if (String(x.ingredientes || "").trim()) h += "<p><b>Ingredientes:</b> " + esc(x.ingredientes) + "</p>";
-    if (String(x.alergenos || "").trim()) h += "<p><b>Alérgenos:</b> " + esc(x.alergenos) + "</p>";
+    h += rotulado(x.ingredientes, "Ingredientes:", /^((?:otros\s+)?ingredientes\s*:)\s*/i);
+    h += rotulado(x.alergenos, "Alérgenos:", /^((?:advertencia\s+de\s+alérgenos|alérgenos|contiene)\s*:)\s*/i);
     if (String(x.notas || "").trim()) h += "<p>" + esc(x.notas) + "</p>";
     var img = httpsUrl(x.imagen), fu = httpsUrl(x.fuente);
     if (img) h += '<p><a href="' + esc(img) + '" target="_blank" rel="noopener">Ver la foto de la etiqueta</a></p>';
     h += '<p class="ref">' + (x.etiqueta === "mx" ? "Etiqueta mexicana" : "Etiqueta oficial de EE. UU., pasada al español") + (fu ? ' · Fuente: <a href="' + esc(fu) + '" target="_blank" rel="noopener nofollow">' + esc(hostOf(fu)) + "</a>" : "") +
       ". Vale lo que diga la etiqueta del producto que recibes.</p></div>";
     return h;
+  }
+  /** Párrafo con rótulo en negritas. Si el texto ya empieza con su rótulo («Otros ingredientes:», «Contiene:»…),
+   *  se pone en negritas ese mismo y no se repite; si no, va el rótulo por omisión. Texto vacío: nada. */
+  function rotulado(txt, def, re) {
+    var s = String(txt || "").trim(), m = s.match(re);
+    if (!s) return "";
+    return m ? "<p><b>" + esc(m[1]) + "</b> " + esc(s.slice(m[0].length)) + "</p>" : "<p><b>" + esc(def) + "</b> " + esc(s) + "</p>";
   }
   /** Liga a la tabla completa dentro de la tarjeta de nutrición, solo si ya cargó. */
   function tablaLinkHtml(p) {
